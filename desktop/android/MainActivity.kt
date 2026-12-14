@@ -13,6 +13,10 @@
 //    poi apre l'installazione di Android (il medico preme «Aggiorna»). Android
 //    accetta l'aggiornamento solo se è firmato con la stessa chiave: i dati restano.
 //  - apriWeb(indirizzo): apre un link web (sito, PDF online) con il browser.
+//  - compilazioneAutomatica(attiva): accende/spegne i suggerimenti di Android
+//    («Gestore password di Google», indirizzi, nomi) sulle caselle della
+//    pagina. Spenti di default: comparivano sui campi della visita. La pagina
+//    li riaccende solo sulla schermata di accesso (email e password).
 package PACCHETTO
 
 import android.content.Context
@@ -44,7 +48,20 @@ class MainActivity : TauriActivity() {
       androidx.core.view.WindowInsetsCompat.CONSUMED
     }
     androidx.core.view.ViewCompat.requestApplyInsets(contenuto)
+    impostaCompilazioneAutomatica(webView, false)
     webView.addJavascriptInterface(PonteMedSystem(this, webView), "MedSystemAndroid")
+  }
+}
+
+fun impostaCompilazioneAutomatica(webView: WebView, attiva: Boolean) {
+  if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+    webView.importantForAutofill = if (attiva) android.view.View.IMPORTANT_FOR_AUTOFILL_AUTO
+      else android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+    if (!attiva) {
+      try {
+        webView.context.getSystemService(android.view.autofill.AutofillManager::class.java)?.cancel()
+      } catch (e: Exception) {}
+    }
   }
 }
 
@@ -60,6 +77,11 @@ class PonteMedSystem(private val attivita: MainActivity, private val finestra: W
 
   // La pagina di stampa deve restare in memoria finché Android la usa
   private var paginaInStampa: WebView? = null
+
+  @JavascriptInterface
+  fun compilazioneAutomatica(attiva: Boolean) {
+    attivita.runOnUiThread { impostaCompilazioneAutomatica(finestra, attiva) }
+  }
 
   @JavascriptInterface
   fun stampa(html: String, titolo: String) {
