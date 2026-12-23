@@ -16,6 +16,8 @@ service cloud.firestore {
     //   l'accesso, quindi entra solo chi è stato creato dal portale
     // - ognuno aggiorna solo campi innocui del proprio profilo (mai 'attivo');
     //   'aggiornamentoEsito' è la risposta dell'app a «Aggiorna» del portale
+    //   (app fino alla 1.9.6); dalla 1.9.7 versione ed esito stanno in
+    //   'dispositivi', una voce per il PC ('windows') e una per il tablet ('android')
     match /utenti/{uid} {
       allow read: if request.auth != null
         && (request.auth.uid == uid || request.auth.token.email == 'titancodesm@gmail.com');
@@ -23,7 +25,9 @@ service cloud.firestore {
       allow update: if request.auth != null
         && (request.auth.token.email == 'titancodesm@gmail.com'
             || (request.auth.uid == uid
-                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimoAccesso','versioneApp','dispositivoApp','mustChangePassword','genere','tema','sezioniPersonalizzate','aggiornamentoEsito'])));
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimoAccesso','versioneApp','dispositivoApp','mustChangePassword','genere','tema','sezioniPersonalizzate','aggiornamentoEsito','dispositivi'])
+                && (!('dispositivi' in request.resource.data)
+                    || request.resource.data.dispositivi.keys().hasOnly(['windows','android']))));
       allow delete: if request.auth != null && request.auth.token.email == 'titancodesm@gmail.com';
     }
 

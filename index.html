@@ -783,22 +783,38 @@ function confrontaVersioni(a,b){
   for(let i=0;i<Math.max(pa.length,pb.length);i++){ const d=(pa[i]||0)-(pb[i]||0); if(d) return d<0?-1:1; }
   return 0;
 }
-function daAggiornare(u){ return !u.amministratore && !!u.versioneApp && !!_ultimaVersione && confrontaVersioni(u.versioneApp,_ultimaVersione)<0; }
+// App del medico, una voce per dispositivo. Dalla 1.9.7 l'app scrive
+// dispositivi.windows (PC) e dispositivi.android (tablet), ognuno con la
+// propria versione e l'esito dell'ultimo «Aggiorna». Le app precedenti
+// scrivono solo versioneApp/dispositivoApp (l'ultimo dispositivo che ha fatto
+// l'accesso): quella voce si mostra finché quel dispositivo non passa alla 1.9.7.
+const NOMI_DISPOSITIVO={windows:'💻 PC', android:'📱 Tablet'};
+function dispositiviDi(u){
+  const out=[], nuovi=u.dispositivi||{};
+  ['windows','android'].forEach(k=>{ const x=nuovi[k]; if(x && x.versione) out.push({k, versione:x.versione, esito:x.esito||null, quando:x.quando||''}); });
+  if(u.versioneApp){
+    const k=u.dispositivoApp==='android'?'android':'windows';
+    if(!nuovi[k] || !nuovi[k].versione) out.push({k, versione:u.versioneApp, esito:u.aggiornamentoEsito||null, quando:'', vecchia:true});
+  }
+  return out.sort((a,b)=>(a.k==='windows'?0:1)-(b.k==='windows'?0:1));
+}
+function indietro(x){ return !!_ultimaVersione && confrontaVersioni(x.versione,_ultimaVersione)<0; }
 // Aggiornamento dal portale: dalla 1.8.0 l'app si aggiorna da sola quando qui si
 // preme «Aggiorna» (scarica l'ultima versione pubblicata, il medico conferma il
 // riavvio). Le versioni precedenti vanno sostituite a mano una volta (📧 Programma).
 const VERSIONE_AGG_REMOTO='1.8.0';
-function aggiornabileDaPortale(u){ return !!u.versioneApp && confrontaVersioni(u.versioneApp,VERSIONE_AGG_REMOTO)>=0; }
+function remoto(x){ return confrontaVersioni(x.versione,VERSIONE_AGG_REMOTO)>=0; }
 // Sul tablet Android l'«Aggiorna» funziona dalla 1.8.4 (la prima che comunica
-// anche il dispositivo). Una 1.8.2/1.8.3 senza dispositivo può essere un tablet.
+// anche il dispositivo). Una 1.8.2/1.8.3 «PC» può in realtà essere un tablet.
 const VERSIONE_AGG_ANDROID='1.8.4';
-function forseTabletVecchio(u){ return !u.dispositivoApp && !!u.versioneApp && confrontaVersioni(u.versioneApp,'1.8.2')>=0 && confrontaVersioni(u.versioneApp,VERSIONE_AGG_ANDROID)<0; }
-function aggiornamentoInCorso(u){
-  const r=u.aggiornamentoRichiesto;
-  return !!(r && r.versione && u.versioneApp && confrontaVersioni(u.versioneApp,r.versione)<0);
-}
-function testoAggiornamento(u){
-  const r=u.aggiornamentoRichiesto, e=u.aggiornamentoEsito;
+function forseTabletVecchio(x){ return x.vecchia && x.k==='windows' && confrontaVersioni(x.versione,'1.8.2')>=0 && confrontaVersioni(x.versione,VERSIONE_AGG_ANDROID)<0; }
+function inCorso(u,x){ const r=u.aggiornamentoRichiesto; return !!(r && r.versione && confrontaVersioni(x.versione,r.versione)<0); }
+function daAggiornare(u){ return !u.amministratore && dispositiviDi(u).some(indietro); }
+function serveAMano(u){ return !u.amministratore && dispositiviDi(u).some(x=>indietro(x) && !remoto(x)); }
+function aggiornamentoInCorso(u){ return dispositiviDi(u).some(x=>inCorso(u,x)); }
+// Dispositivi indietro che una nuova richiesta aggiornerebbe (non già in corso)
+function aggiornabileOra(u){ return !u.amministratore && dispositiviDi(u).some(x=>indietro(x) && remoto(x) && !inCorso(u,x)); }
+function testoAggiornamento(r, e){
   const es=e && e.richiesta===r.quando ? e : null;
   if(!es) return {cls:'b-info', t:`⏳ Aggiornamento a ${r.versione} inviato: parte quando il medico apre l'app`, tit:'Richiesto il '+dataBreve(r.quando)};
   if(es.stato==='scarico') return {cls:'b-info', t:'⬇️ Sta scaricando l\'aggiornamento', tit:dataBreve(es.quando)};
@@ -806,36 +822,56 @@ function testoAggiornamento(u){
   return {cls:'b-ko', t:'⚠️ Aggiornamento non riuscito', tit:(es.messaggio||'')+' · '+dataBreve(es.quando)+' · riprova da solo alla prossima apertura dell\'app'};
 }
 function cellaVersione(u){
-  if(!u.versioneApp) return '<span class="ver" style="color:var(--label4)" title="Le app precedenti alla 1.7.4 non comunicano la versione">versione non nota</span>';
-  const id=esc(u.uid);
-  if(aggiornamentoInCorso(u)){
-    const a=testoAggiornamento(u);
-    return `<span class="ver"><span class="badge b-warn">${u.dispositivoApp==='android'?'📱 ':''}App ${esc(u.versioneApp)}</span> <span class="badge ${a.cls}" title="${esc(a.tit)}">${esc(a.t)}</span> <button class="btn btn-ghost btn-sm" onclick="annullaAggiornamento('${id}')" title="Ritira la richiesta di aggiornamento">Annulla</button>${a.cls==='b-ko'?` <button class="btn btn-ghost btn-sm" onclick="aggiornaApp(['${id}'])">Riprova</button>`:''}</span>`;
-  }
-  if(daAggiornare(u)){
-    const btn=aggiornabileDaPortale(u)
-      ? ` <button class="btn btn-primary btn-sm" onclick="aggiornaApp(['${id}'])" title="L'app del medico scarica la ${esc(_ultimaVersione)} e si aggiorna">⬆️ Aggiorna a ${esc(_ultimaVersione)}</button>`+(forseTabletVecchio(u)?` <span class="piccolo" style="color:var(--label4)" title="Su PC Windows l'«Aggiorna» funziona; sul tablet Android solo dalla ${VERSIONE_AGG_ANDROID}">se è un tablet: installa a mano il nuovo .apk sopra quello vecchio (📧 Programma, senza disinstallare)</span>`:'')
-      : ` <span class="piccolo" style="color:var(--label4)" title="L'aggiornamento dal portale funziona dalla versione ${VERSIONE_AGG_REMOTO}: questa volta il medico deve installare il programma a mano (📧 Programma)">aggiornabile dal portale dopo un'installazione a mano</span>`;
-    return `<span class="ver"><span class="badge b-warn" title="L'ultima versione pubblicata è la ${esc(_ultimaVersione)}">${u.dispositivoApp==='android'?'📱 ':''}App ${esc(u.versioneApp)} · da aggiornare</span>${btn}</span>`;
-  }
-  return `<span class="ver"><span class="badge b-ok">${u.dispositivoApp==='android'?'📱 ':''}App ${esc(u.versioneApp)}</span></span>`;
+  const dd=dispositiviDi(u);
+  if(!dd.length) return '<span class="ver" style="color:var(--label4)" title="Le app precedenti alla 1.7.4 non comunicano la versione">versione non nota</span>';
+  const id=esc(u.uid), r=u.aggiornamentoRichiesto;
+  let fallito=false;
+  const righe=dd.map(x=>{
+    const nome=`${NOMI_DISPOSITIVO[x.k]} ${esc(x.versione)}`;
+    const visto=x.quando?'Ultimo accesso da questo dispositivo: '+dataBreve(x.quando):'';
+    let h;
+    if(inCorso(u,x)){
+      const a=testoAggiornamento(r,x.esito);
+      if(a.cls==='b-ko') fallito=true;
+      h=`<span class="badge b-warn" title="${esc(visto)}">${nome}</span> <span class="badge ${a.cls}" title="${esc(a.tit)}">${esc(a.t)}</span>`;
+    }else if(indietro(x)){
+      h=`<span class="badge b-warn" title="L'ultima versione pubblicata è la ${esc(_ultimaVersione)}${visto?' · '+esc(visto):''}">${nome} · da aggiornare</span>`+
+        (!remoto(x) ? ` <span class="piccolo" style="color:var(--label4)" title="L'aggiornamento dal portale funziona dalla versione ${VERSIONE_AGG_REMOTO}: questa volta il medico deve installare il programma a mano (📧 Programma)">aggiornabile dal portale dopo un'installazione a mano</span>`
+          : forseTabletVecchio(x) ? ` <span class="piccolo" style="color:var(--label4)" title="Su PC Windows l'«Aggiorna» funziona; sul tablet Android solo dalla ${VERSIONE_AGG_ANDROID}">se è un tablet: installa a mano il nuovo .apk sopra quello vecchio (📧 Programma, senza disinstallare)</span>` : '');
+    }else{
+      h=`<span class="badge b-ok" title="${esc(visto)}">${nome}</span>`;
+    }
+    if(dd.length>1) h+=` <button class="btn btn-ghost btn-sm" onclick="dimenticaDispositivo('${id}','${x.k}')" title="Togli dal portale questo dispositivo, se il medico non lo usa più (ricompare da solo se lo riapre)">✕</button>`;
+    return `<span class="ver">${h}</span>`;
+  }).join('');
+  let btn='';
+  if(aggiornamentoInCorso(u)) btn+=` <button class="btn btn-ghost btn-sm" onclick="annullaAggiornamento('${id}')" title="Ritira la richiesta di aggiornamento">Annulla</button>`+(fallito?` <button class="btn btn-ghost btn-sm" onclick="aggiornaApp(['${id}'])">Riprova</button>`:'');
+  else if(aggiornabileOra(u)) btn+=` <button class="btn btn-primary btn-sm" onclick="aggiornaApp(['${id}'])" title="Ogni dispositivo del medico (PC e tablet) scarica la ${esc(_ultimaVersione)} e si aggiorna">⬆️ Aggiorna a ${esc(_ultimaVersione)}</button>`;
+  return righe+(btn?`<span class="ver">${btn}</span>`:'');
 }
 function disegnaVersioni(){
   const vecchi=utenti.filter(daAggiornare), box=$('dash-versioni');
   if(!vecchi.length){ box.style.display='none'; return; }
-  const remoti=vecchi.filter(u=>aggiornabileDaPortale(u) && !aggiornamentoInCorso(u));
-  const aMano=vecchi.filter(u=>!aggiornabileDaPortale(u));
+  const remoti=vecchi.filter(aggiornabileOra);
+  const aMano=vecchi.filter(serveAMano);
+  const quali=u=>dispositiviDi(u).filter(indietro).map(x=>NOMI_DISPOSITIVO[x.k].replace(/^\S+ /,'')+' '+esc(x.versione)).join(', ');
   box.innerHTML=`⚠️ <b>${vecchi.length} ${vecchi.length===1?'medico usa':'medici usano'} una versione vecchia dell'app</b> (l'ultima è la ${esc(_ultimaVersione)}): `+
-    vecchi.map(u=>`${esc(u.nome||u.email)} (${esc(u.versioneApp)}${aggiornamentoInCorso(u)?', aggiornamento inviato':''})`).join(', ')+'.'+
-    (remoti.length?` <button class="btn btn-primary btn-sm" style="margin-left:6px" onclick="aggiornaApp(utenti.filter(u=>daAggiornare(u)&&aggiornabileDaPortale(u)&&!aggiornamentoInCorso(u)).map(u=>u.uid))">⬆️ Aggiorna ${remoti.length===1?'la sua app':'le '+remoti.length+' app'} dal portale</button>`:'')+
+    vecchi.map(u=>`${esc(u.nome||u.email)} (${quali(u)}${aggiornamentoInCorso(u)?', aggiornamento inviato':''})`).join(', ')+'.'+
+    (remoti.length?` <button class="btn btn-primary btn-sm" style="margin-left:6px" onclick="aggiornaApp(utenti.filter(aggiornabileOra).map(u=>u.uid))">⬆️ Aggiorna ${remoti.length===1?'la sua app':'le app di '+remoti.length+' medici'} dal portale</button>`:'')+
     (aMano.length?` <button class="btn btn-ghost btn-sm" style="margin-left:6px" onclick="inviaATuttiDaAggiornare()" title="Versioni precedenti alla ${VERSIONE_AGG_REMOTO}: vanno installate a mano una volta">📧 Invia il programma a chi ha una versione prima della ${VERSIONE_AGG_REMOTO} (${aMano.length})</button>`:'');
   box.style.display='block';
+}
+async function dimenticaDispositivo(uid, k){
+  const u=utenti.find(v=>v.uid===uid);
+  if(!confirm(`Togliere dal portale il ${NOMI_DISPOSITIVO[k].replace(/^\S+ /,'')} di ${u?(u.nome||u.email):'questo medico'}?\n\nFallo solo se il medico non lo usa più: non tocca l'app né i dati sul dispositivo, e se il medico lo riapre ricompare da solo.`)) return;
+  try{ await portale({azione:'dimenticaDispositivo', uid, dispositivo:k}); caricaUtenti(); }
+  catch(e){ alert('⚠️ '+errore(e)); }
 }
 async function aggiornaApp(uids){
   if(!uids.length || !_ultimaVersione) return;
   const nomi=uids.map(x=>{ const u=utenti.find(v=>v.uid===x); return u?(u.nome||u.email):x; });
   if(!confirm(`Aggiornare alla versione ${_ultimaVersione} l'app di:\n\n`+nomi.map(n=>'• '+n).join('\n')+
-    `\n\nL'app scarica l'aggiornamento in sottofondo (appena è aperta, o alla prossima apertura) e chiede al medico di premere «Aggiorna ora»: si chiude e si riapre in circa un minuto. I dati dello studio restano dove sono.`)) return;
+    `\n\nOgni dispositivo del medico (PC e tablet) scarica l'aggiornamento in sottofondo (appena l'app è aperta, o alla prossima apertura) e chiede al medico di premere «Aggiorna ora»: si chiude e si riapre in circa un minuto. I dati dello studio restano dove sono.`)) return;
   try{
     await portale({azione:'richiediAggiornamento', uids, versione:_ultimaVersione});
     caricaUtenti();
@@ -1643,7 +1679,7 @@ async function confermaInvio(){
   btn.disabled=false;
 }
 async function inviaATuttiDaAggiornare(){
-  const vecchi=utenti.filter(u=>daAggiornare(u) && !aggiornabileDaPortale(u));
+  const vecchi=utenti.filter(serveAMano);
   if(!vecchi.length) return;
   if(!confirm(`Inviare per email il programma aggiornato (${_ultimaVersione}) a ${vecchi.length} ${vecchi.length===1?'medico':'medici'}?\n\n`+vecchi.map(u=>'• '+(u.nome||u.email)+' — '+u.email).join('\n'))) return;
   const ok=[], ko=[];

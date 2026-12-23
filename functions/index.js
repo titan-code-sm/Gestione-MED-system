@@ -188,6 +188,25 @@ function piuRecente(...date) {
   return ms.length ? new Date(Math.max(...ms)).toISOString() : "";
 }
 
+// App installate da un medico, una voce per dispositivo (dalla 1.9.7): il PC
+// ('windows') e il tablet ('android') scrivono ognuno la propria versione e
+// l'esito dell'ultimo «Aggiorna» nel profilo, in dispositivi.<chiave>.
+const DISPOSITIVI_APP = ["windows", "android"];
+function dispositiviApp(v) {
+  const out = {};
+  if (!v || typeof v !== "object") return out;
+  DISPOSITIVI_APP.forEach((k) => {
+    const x = v[k];
+    if (!x || typeof x !== "object" || typeof x.versione !== "string") return;
+    out[k] = {
+      versione: x.versione,
+      quando: typeof x.quando === "string" ? x.quando : "",
+      esito: x.esito && typeof x.esito === "object" ? x.esito : null,
+    };
+  });
+  return out;
+}
+
 // ── Invio del programma da installare al medico ──
 // L'installer (.exe) non va in allegato: Gmail blocca gli eseguibili e il file
 // è grande. L'email contiene il link all'ultima release pubblicata su GitHub,
@@ -369,6 +388,7 @@ exports.portaleUtenti = onCall({ secrets: [EMAIL_PASS], region: REGIONE, timeout
           dispositivoApp: p.dispositivoApp === "android" ? "android" : (p.versioneApp ? "windows" : ""),
           aggiornamentoRichiesto: p.aggiornamentoRichiesto && typeof p.aggiornamentoRichiesto === "object" ? p.aggiornamentoRichiesto : null,
           aggiornamentoEsito: p.aggiornamentoEsito && typeof p.aggiornamentoEsito === "object" ? p.aggiornamentoEsito : null,
+          dispositivi: dispositiviApp(p.dispositivi),
           programmaInviato: p.programmaInviato && typeof p.programmaInviato === "object" ? p.programmaInviato : null,
           amministratore: u.email === ADMIN_EMAIL,
         };
@@ -448,13 +468,16 @@ exports.portaleUtenti = onCall({ secrets: [EMAIL_PASS], region: REGIONE, timeout
     // Solo profili esistenti: creare un profilo vuoto abiliterebbe l'account.
     const esistenti = (await db.getAll(...uids.map((x) => db.collection("utenti").doc(x)))).filter((s) => s.exists);
     if (!esistenti.length) throw new HttpsError("not-found", "Account non abilitato.");
+    // Una richiesta nuova (o ritirata) azzera l'esito di ogni dispositivo.
+    const esitiCancellati = { aggiornamentoEsito: FieldValue.delete() };
+    DISPOSITIVI_APP.forEach((k) => { esitiCancellati[`dispositivi.${k}.esito`] = FieldValue.delete(); });
     let modifica;
     if (d.annulla === true) {
-      modifica = { aggiornamentoRichiesto: FieldValue.delete(), aggiornamentoEsito: FieldValue.delete() };
+      modifica = { aggiornamentoRichiesto: FieldValue.delete(), ...esitiCancellati };
     } else {
       const versione = typeof d.versione === "string" && /^\d+\.\d+\.\d+$/.test(d.versione) ? d.versione : "";
       if (!versione) throw new HttpsError("invalid-argument", "Versione non valida.");
-      modifica = { aggiornamentoRichiesto: { versione, quando: new Date().toISOString() }, aggiornamentoEsito: FieldValue.delete() };
+      modifica = { aggiornamentoRichiesto: { versione, quando: new Date().toISOString() }, ...esitiCancellati };
     }
     const batch = db.batch();
     esistenti.forEach((s) => batch.update(s.ref, modifica));
@@ -463,6 +486,27 @@ exports.portaleUtenti = onCall({ secrets: [EMAIL_PASS], region: REGIONE, timeout
   }
 
   if (!uid) throw new HttpsError("invalid-argument", "Account non specificato.");
+
+  // Toglie dal portale un dispositivo che il medico non usa più (es. tablet
+  // dismesso), che altrimenti resterebbe «da aggiornare» per sempre. Se il
+  // medico lo riapre, ricompare da solo al primo accesso.
+  if (azione === "dimenticaDispositivo") {
+    const k = DISPOSITIVI_APP.includes(d.dispositivo) ? d.dispositivo : "";
+    if (!k) throw new HttpsError("invalid-argument", "Dispositivo non valido.");
+    const ref = db.collection("utenti").doc(uid);
+    const snap = await ref.get();
+    if (!snap.exists) throw new HttpsError("not-found", "Account non abilitato.");
+    const p = snap.data();
+    const modifica = { [`dispositivi.${k}`]: FieldValue.delete() };
+    // Versione scritta da un'app precedente alla 1.9.7 sullo stesso dispositivo
+    if (p.versioneApp && (p.dispositivoApp === "android" ? "android" : "windows") === k) {
+      modifica.versioneApp = FieldValue.delete();
+      modifica.dispositivoApp = FieldValue.delete();
+      modifica.aggiornamentoEsito = FieldValue.delete();
+    }
+    await ref.update(modifica);
+    return { ok: true };
+  }
 
   if (azione === "stato") {
     nonSuSeStesso();
