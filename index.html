@@ -296,21 +296,12 @@ h1,h2,h3{letter-spacing:-.015em}
     <img class="logo" src="logo.png" alt="MED System">
     <h1>Portale utenti</h1>
     <div style="color:var(--label4);font-size:.85rem;margin-bottom:20px">MED System · riservato all'amministratore</div>
-    <button type="button" class="btn btn-primary" style="width:100%;justify-content:center" id="l-google" onclick="accediConGoogle()">Accedi con Google</button>
-    <div style="color:var(--label4);font-size:.8rem;margin:8px 0 16px;text-align:center;line-height:1.45">Il portale si apre solo con l'accesso Google dell'amministratore, protetto dalla verifica in due passaggi di Google.</div>
-    <div id="l-collega" style="display:none;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;font-size:.84rem;line-height:1.5">
-      <b>Ultimo passo: collega il tuo account Google.</b> Sei entrato con la password, che da sola non basta più per il portale. Collegalo una volta sola: dalla prossima volta userai «Accedi con Google». La password continua a valere nel programma.
-      <button type="button" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:10px" onclick="collegaGoogle()">Collega Google e continua</button>
-      <button type="button" class="btn" style="width:100%;justify-content:center;margin-top:6px" onclick="esci()">Esci</button>
-    </div>
-    <details id="l-pass-box"><summary style="cursor:pointer;color:var(--label3);font-size:.84rem;margin-bottom:10px">Prima volta: entra con la password per collegare Google</summary>
     <form onsubmit="event.preventDefault();accedi()">
       <div class="campo"><label for="l-email">Email</label><input id="l-email" type="email" autocomplete="username" required></div>
       <div class="campo"><label for="l-pass">Password</label><div class="pass-box"><input id="l-pass" type="password" autocomplete="current-password" required><button type="button" class="pass-occhio" id="l-occhio" onclick="mostraPassword()" aria-label="Mostra password" title="Mostra password"></button></div></div>
       <label class="ricordami"><input type="checkbox" id="l-ricorda"> Rimani collegato su questo computer</label>
-      <button class="btn" style="width:100%;justify-content:center;margin-top:6px" id="l-btn">Accedi con la password</button>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" id="l-btn">Accedi</button>
     </form>
-    </details>
     <div style="text-align:center;margin-top:12px"><a href="#" onclick="event.preventDefault();recuperaPassword()" style="color:var(--primary);font-size:.84rem;text-decoration:none">Password dimenticata?</a></div>
     <div class="msg err" id="l-msg"></div>
   </div>
@@ -1274,62 +1265,12 @@ async function recuperaPassword(){
 }
 function esci(){ auth.signOut(); }
 
-// ── Verifica in due passaggi: il portale accetta l'amministratore solo se è
-// entrato con Google (che ha la sua verifica in due passaggi). La stessa
-// regola vale nella Cloud Function portaleUtenti e nelle regole di Firestore,
-// quindi una password rubata da sola non apre più il portale. La password
-// resta valida nel programma, dove l'amministratore vede solo il suo profilo.
-function providerGoogle(){
-  const g=new firebase.auth.GoogleAuthProvider();
-  g.setCustomParameters({ login_hint: ADMIN_EMAIL, prompt: 'select_account' });
-  return g;
-}
-function erroreGoogle(e){
-  const c=(e&&e.code)||'';
-  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request') return 'Accesso con Google annullato.';
-  if(c==='auth/popup-blocked') return 'Il browser ha bloccato la finestra di Google: consenti i popup per questo sito e riprova.';
-  if(c==='auth/operation-not-allowed') return 'L\'accesso con Google non è ancora attivo su Firebase (Authentication → Metodo di accesso → Google).';
-  if(c==='auth/account-exists-with-different-credential') return 'Entra prima con la password e collega Google da lì.';
-  return 'Accesso con Google non riuscito: '+errore(e);
-}
-async function accediConGoogle(){
-  const btn=$('l-google'); btn.disabled=true;
-  try{
-    await auth.setPersistence($('l-ricorda').checked?firebase.auth.Auth.Persistence.LOCAL:firebase.auth.Auth.Persistence.SESSION);
-    await auth.signInWithPopup(providerGoogle());
-  }catch(e){ msg($('l-msg'),erroreGoogle(e)); }
-  btn.disabled=false;
-}
-async function collegaGoogle(){
-  const u=auth.currentUser; if(!u) return;
-  try{
-    const gia=(u.providerData||[]).some(x=>x.providerId==='google.com');
-    if(!gia){
-      const r=await u.linkWithPopup(providerGoogle());
-      const em=String((r.additionalUserInfo&&r.additionalUserInfo.profile&&r.additionalUserInfo.profile.email)||'').toLowerCase();
-      if(em!==ADMIN_EMAIL){
-        await u.unlink('google.com').catch(()=>{});
-        msg($('l-msg'),'Hai scelto un account Google diverso da quello dell\'amministratore. Riprova con '+ADMIN_EMAIL+'.');
-        return;
-      }
-    }
-    // Il collegamento non cambia il modo in cui si è entrati: si rientra con Google.
-    await auth.signInWithPopup(providerGoogle());
-  }catch(e){ msg($('l-msg'),erroreGoogle(e)); }
-}
-
 auth.onAuthStateChanged(async user=>{
   if(user && user.email!==ADMIN_EMAIL){
     await auth.signOut();
     msg($('l-msg'),'Questo portale è riservato all\'amministratore.');
     return;
   }
-  let conGoogle=false;
-  if(user){ try{ conGoogle=(await user.getIdTokenResult()).signInProvider==='google.com'; }catch(e){} }
-  // Entrato con la password: resta sulla pagina di accesso e chiede di collegare Google.
-  $('l-collega').style.display=(user&&!conGoogle)?'':'none';
-  $('l-google').style.display=$('l-pass-box').style.display=(user&&!conGoogle)?'none':'';
-  if(user&&!conGoogle) user=null;
   $('vista-login').style.display=user?'none':'';
   $('vista-portale').style.display=user?'':'none';
   $('l-pass').value=''; mostraPassword(false);

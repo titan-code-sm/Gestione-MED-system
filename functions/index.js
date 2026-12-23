@@ -65,13 +65,6 @@ function soloAmministratore(request) {
   if (!request.auth || request.auth.token.email !== ADMIN_EMAIL) {
     throw new HttpsError("permission-denied", "Operazione riservata all'amministratore.");
   }
-  // Verifica in due passaggi: l'amministratore deve essere entrato con Google
-  // (protetto dalla verifica in due passaggi dell'account Google). La sola
-  // password non basta più per le operazioni del portale.
-  const firebaseInfo = request.auth.token.firebase || {};
-  if (firebaseInfo.sign_in_provider !== "google.com") {
-    throw new HttpsError("permission-denied", "Per il portale serve l'accesso con Google: esci e rientra con «Accedi con Google».");
-  }
 }
 
 function controllaPassword(password) {

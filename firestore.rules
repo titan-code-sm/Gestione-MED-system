@@ -2,15 +2,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Amministratore: la sua email E l'accesso con Google (verifica in due
-    // passaggi dell'account Google). Con la sola password è un utente normale
-    // e vede solo il proprio profilo.
-    function isAdmin() {
-      return request.auth != null
-        && request.auth.token.email == 'titancodesm@gmail.com'
-        && request.auth.token.firebase.sign_in_provider == 'google.com';
-    }
-
     // ═══════════════════════════════════════════════════════════
     // MED System usa Firebase SOLO per gli account di accesso.
     // Pazienti, visite, appuntamenti, allegati, registro attività e archivio
@@ -29,15 +20,15 @@ service cloud.firestore {
     //   'dispositivi', una voce per il PC ('windows') e una per il tablet ('android')
     match /utenti/{uid} {
       allow read: if request.auth != null
-        && (request.auth.uid == uid || isAdmin());
-      allow create: if request.auth != null && isAdmin();
+        && (request.auth.uid == uid || request.auth.token.email == 'titancodesm@gmail.com');
+      allow create: if request.auth != null && request.auth.token.email == 'titancodesm@gmail.com';
       allow update: if request.auth != null
-        && (isAdmin()
+        && (request.auth.token.email == 'titancodesm@gmail.com'
             || (request.auth.uid == uid
                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimoAccesso','versioneApp','dispositivoApp','mustChangePassword','genere','tema','sezioniPersonalizzate','aggiornamentoEsito','dispositivi'])
                 && (!('dispositivi' in request.resource.data)
                     || request.resource.data.dispositivi.keys().hasOnly(['windows','android']))));
-      allow delete: if request.auth != null && isAdmin();
+      allow delete: if request.auth != null && request.auth.token.email == 'titancodesm@gmail.com';
     }
 
     // ── Pacchetto studio: testi propri del medico (frasi, consensi, schemi),
