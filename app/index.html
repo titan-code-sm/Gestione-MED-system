@@ -8811,8 +8811,19 @@ async function avviaSitoDemo(){
     if(dati.dataRiferimento){
       const giorni=Math.round((new Date(gsOggi())-new Date(dati.dataRiferimento))/86400000);
       const sposta=o=>{ if(o && o.data){ const d=new Date(o.data+'T12:00:00'); d.setDate(d.getDate()+giorni); o.data=d.toISOString().slice(0,10); } };
+      // Dentro le visite si spostano tutte le date (UM, EPP, DPP, Pap test…),
+      // non solo quella della visita: altrimenti l'epoca gestazionale della
+      // demo cresceva di settimana in settimana (15+1 → 37+6 in due mesi).
+      const spostaDate=o=>{
+        if(!o || typeof o!=='object') return;
+        Object.keys(o).forEach(k=>{
+          const x=o[k];
+          if(typeof x==='string' && /^\d{4}-\d{2}-\d{2}$/.test(x)){ const d=new Date(x+'T12:00:00'); d.setDate(d.getDate()+giorni); o[k]=d.toISOString().slice(0,10); }
+          else if(x && typeof x==='object') spostaDate(x);
+        });
+      };
       if(giorni){
-        (dati.pazienti||[]).forEach(p=>{ (p.visite||[]).forEach(sposta); (p.alerts||[]).forEach(sposta); });
+        (dati.pazienti||[]).forEach(p=>{ (p.visite||[]).forEach(spostaDate); (p.alerts||[]).forEach(sposta); (p.gravidanze||[]).forEach(spostaDate); });
         (dati.appuntamenti||[]).forEach(sposta); (dati.agenda||[]).forEach(sposta);
       }
       delete dati.dataRiferimento;
@@ -9847,11 +9858,16 @@ function renderPazRiepilogo(p){
   const eta=p.nascita?gsEtaAnni(p.nascita):null;
   const ga=typeof gravidanzaAttiva==='function'?gravidanzaAttiva(p):null;
   const settGrav=ga && typeof calcolaSettimaneGravidanza==='function' ? calcolaSettimaneGravidanza(p, ga.gravidanzaId, new Date()) : null;
-  const visiteOrdinate=[...(p.visite||[])].sort((a,b)=>new Date(b.data)-new Date(a.data));
+  const visiteOrdinate=(p.visite||[]).filter(v=>!v.annullata).sort((a,b)=>new Date(b.data)-new Date(a.data));
   const ultima=visiteOrdinate[0];
   const TIPO_LABEL={gyno:'Ginecologica',ob:'Ostetrica',eco:'Ecografia',gen:'Visita',pr:'Proctologica',ped:'Ginecologica pediatrica'};
   const oggi=new Date();
   const prossimo=(p.alerts||[]).filter(a=>new Date(a.data)>=oggi).sort((a,b)=>new Date(a.data)-new Date(b.data))[0];
+  // Se c'è un promemoria scaduto lo dice anche il riquadro (prima «Nessuno»
+  // sotto l'avviso rosso «1 promemoria scaduto»).
+  const nScaduti=(p.alerts||[]).filter(a=>a.data && new Date(a.data)<oggi).length;
+  const valProm=prossimo ? new Date(prossimo.data).toLocaleDateString('it-IT')+(nScaduti?` · ${nScaduti} scadut${nScaduti===1?'o':'i'}`:'')
+    : nScaduti ? `${nScaduti} scadut${nScaduti===1?'o':'i'}` : 'Nessuno';
   // "Farmaci in terapia": sia le terapie croniche inserite manualmente, sia
   // l'ultima terapia prescritta durante una visita (campo "terapia" del referto).
   const nomiManuali=(p.farmaciManuali||[]).map(f=>f.farmaco).filter(Boolean);
@@ -9881,7 +9897,7 @@ function renderPazRiepilogo(p){
     {label:'Gravidanza', val: settGrav?`${settGrav} sett.`:'Non in corso'},
     {label:'Ultima visita', val: ultima?`${new Date(ultima.data).toLocaleDateString('it-IT')} · ${TIPO_LABEL[ultima.tipo]||''}`:'Nessuna'},
     {label:'Farmaci in terapia', val: valFarmaci},
-    {label:'Prossimo promemoria', val: prossimo?new Date(prossimo.data).toLocaleDateString('it-IT'):'Nessuno'},
+    {label:'Promemoria', val: valProm},
     {label:'Consensi firmati', val: (p.consensiFirmati||[]).length}
   ];
   grid.innerHTML=tiles.map(t=>`<div style="background:var(--surface2);border-radius:var(--radius-sm);padding:12px 14px;">
@@ -10145,10 +10161,12 @@ function updateAnagrafica(){
   if(bloccoSolaLettura()) return;
   const p=DB.pazienti.find(x=>x.id===curPaz);
   const nascita=document.getElementById('e-nascita').value, tel=document.getElementById('e-tel').value;
+  const nome=document.getElementById('e-nome').value.trim(), cognome=document.getElementById('e-cognome').value.trim();
+  if(!nome||!cognome){ alert('Nome e cognome obbligatori.'); return; }
   const problemi=validaAnagrafica({nascita, tel});
   if(!confermaSalvaConProblemi(problemi)) return;
-  p.nome=document.getElementById('e-nome').value;
-  p.cognome=document.getElementById('e-cognome').value;
+  p.nome=nome;
+  p.cognome=cognome;
   p.nascita=nascita;
   p.tel=tel;
   p.email=document.getElementById('e-email').value;
@@ -10180,7 +10198,10 @@ async function eliminaPaziente(){
     if(scritto===null) return;
     if(scritto.trim().toLowerCase()!==String(p.cognome||'').trim().toLowerCase()){ if(typeof gsToast==='function') gsToast('Cognome non corrispondente, eliminazione annullata','gs-error'); return; }
   }
-  // Rimuove la paziente dal DB locale (dati clinici)
+  // Rimuove la paziente dal DB locale (dati clinici) e i suoi appuntamenti,
+  // che altrimenti restavano in agenda senza cartella.
+  const idsPaz=[String(p.id), p.fbId].filter(Boolean);
+  DB.appuntamenti=(DB.appuntamenti||[]).filter(a=>!idsPaz.includes(String(a.pazienteId||'')));
   DB.pazienti=DB.pazienti.filter(x=>x.id!==curPaz);
   salvaDB();
   eliminaAllegatiPaziente(curPaz); // rimuove anche i referti esterni allegati (IndexedDB)
@@ -10189,6 +10210,7 @@ async function eliminaPaziente(){
   naviga('archivio');
   if(typeof renderPazienti==='function')renderPazienti();
   if(typeof renderDashboard==='function')renderDashboard();
+  if(typeof caricaAppuntamenti==='function')caricaAppuntamenti();
   if(typeof gsToast==='function')gsToast('🗑️ Paziente eliminata definitivamente','gs-success');
 }
 
@@ -15994,12 +16016,18 @@ function stampaRiepilogoGravidanza(pazId, gravidanzaId){
 // Curve di crescita dallo storico: per l'ecografia ostetrica (come prima) e
 // per la visita ostetrica con biometria fetale (tutte le visite ostetriche
 // della stessa gravidanza).
+// Il pulsante «Curve» compare solo se la visita ha misure biometriche in
+// un'epoca coperta dalle curve (14-40 settimane): sulle ecografie del primo
+// trimestre apriva una finestra che diceva solo «nessun dato».
 function visitaHaCurve(v){
-  if(!v) return false;
-  if(v.tipo==='eco') return true;
-  if(v.tipo!=='ob') return false;
-  const o=v.obData||{};
-  return !!(o['bio-epoca'] && ['bio-bpd','bio-hc','bio-ac','bio-fl','bio-peso'].some(k=>o[k] && String(o[k]).trim()));
+  if(!v || (v.tipo!=='eco' && v.tipo!=='ob')) return false;
+  const pieno=x=>x!=null && String(x).trim()!=='';
+  if(v.tipo==='eco'){
+    const e=v.ecoData||{}, sett=parseSettimaneEsatte(e.settimane);
+    return sett!==null && sett>=14 && sett<=40 && ['bpd','hc','ac','fl','efw'].some(k=>pieno(e[k]));
+  }
+  const o=v.obData||{}, sett=parseSettimaneEsatte(o['bio-epoca']);
+  return sett!==null && sett>=14 && sett<=40 && ['bio-bpd','bio-hc','bio-ac','bio-fl','bio-peso'].some(k=>pieno(o[k]));
 }
 function apriCurveVisita(pazId, vid){
   const p=DB.pazienti.find(x=>x.id===pazId), v=p&&p.visite.find(x=>x.id===vid);
@@ -16856,7 +16884,12 @@ function caricaAppuntamenti(riepilogoOggi){
   GS_APPTS=DB.appuntamenti;
   GS_APPTS.sort((a,b)=>(a.data||'').localeCompare(b.data||'') || (a.ora||'').localeCompare(b.ora||''));
   renderFBAppts(); renderAlertsHome(); renderCalendar();
+  // Anche la fascia «Oggi» della Dashboard: prima restava a «0 appuntamenti»
+  // finché non si tornava sulla Dashboard (e nel sito demo per sempre).
   const oggi=gsOggi();
+  let visiteOggi=0;
+  (DB.pazienti||[]).forEach(p=>(p.visite||[]).forEach(v=>{ if(v.data===oggi && !v.annullata) visiteOggi++; }));
+  renderOggi(visiteOggi);
   const apptOggi=GS_APPTS.filter(a=>a.data===oggi && a.stato!=='cancellato');
   const nb=document.getElementById('appt-sidebar-badge');
   if(nb) nb.textContent=apptOggi.length||'';
