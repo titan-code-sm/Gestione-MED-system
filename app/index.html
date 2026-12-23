@@ -9085,7 +9085,7 @@ function renderAlertsHome(){
     return `<div class="alert-item" style="border-left:3px solid var(--green);${isOggi?'background:var(--green-dim);':''}">
       <span class="alert-date" style="color:var(--green);min-width:60px">${dStr}</span>
       <span class="alert-text">
-        <strong ${nameClick}>${a.pazienteNome||'–'}${localId?' ↗':''}</strong>
+        <strong ${nameClick}>${_escHtml(a.pazienteNome||'–')}${localId?' ↗':''}</strong>
         <span style="color:var(--label4);font-size:.75rem"> ${ICONS[a.tipo]||'🩺'} ${a.tipo||''} ${a.ora?'· '+a.ora:''}</span>
         ${a.createdBy?`<span style="color:var(--label4);font-size:.72rem"> · 👤${a.createdBy}</span>`:''}
       </span>
@@ -9315,7 +9315,7 @@ function renderCalModalEvents(d){
     c.innerHTML+=`<div class="cal-event-item" ${pazClick}>
       <div class="cal-event-dot dot-appuntamento"></div>
       <div class="cal-event-body">
-        <div class="cal-event-text">${a.pazienteNome||'Paziente'} ${localId?'<span style="color:var(--primary);font-size:.7rem">↗ cartella</span>':''}</div>
+        <div class="cal-event-text">${_escHtml(a.pazienteNome||'Paziente')} ${localId?'<span style="color:var(--primary);font-size:.7rem">↗ cartella</span>':''}</div>
         <div class="cal-event-meta">
           <span class="badge badge-green" style="font-size:0.65rem;padding:2px 8px">📅 Appuntamento</span>
           ${a.ora?'🕐 '+a.ora:''} ${ICONS[a.tipo]||''} ${a.tipo||''}
@@ -9327,7 +9327,7 @@ function renderCalModalEvents(d){
   evs.forEach(ev=>{
     const tipo=ev.tipo||'nota';
     const paz=ev.pazienteId?DB.pazienti.find(x=>x.id===ev.pazienteId):null;
-    const pazChip=paz?`<span class="cal-event-paz" onclick="closeModal('cal-day-modal');openPaziente(${paz.id})">👩‍⚕️ ${paz.cognome} ${paz.nome}</span>`:'';
+    const pazChip=paz?`<span class="cal-event-paz" onclick="closeModal('cal-day-modal');openPaziente(${paz.id})">👩‍⚕️ ${_escHtml(paz.cognome)} ${_escHtml(paz.nome)}</span>`:'';
     const oraStr=ev.ora?`🕐 ${ev.ora}${ev.durata?' ('+ev.durata+' min)':''}`:'';
     c.innerHTML+=`<div class="cal-event-item">
       <div class="cal-event-dot ${dotClass[tipo]}"></div>
@@ -9422,14 +9422,18 @@ function searchCalPaz(q){
   const res=DB.pazienti.filter(p=>(p.nome+' '+p.cognome).toLowerCase().includes(q.toLowerCase())).slice(0,8);
   if(!res.length){dd.classList.remove('show');return;}
   dd.innerHTML=res.map(p=>`
-    <div class="paz-dd-item" onclick="selectCalPaz(${p.id},'${p.cognome} ${p.nome}')">
+    <div class="paz-dd-item" onclick="selectCalPaz(${Number(p.id)})">
       <span>👩‍⚕️</span>
-      <div><div style="font-weight:600">${p.cognome} ${p.nome}</div><div style="font-size:0.72rem;color:var(--label4)">${p.nascita?new Date(p.nascita).getFullYear():''}</div></div>
+      <div><div style="font-weight:600">${_escHtml(p.cognome)} ${_escHtml(p.nome)}</div><div style="font-size:0.72rem;color:var(--label4)">${p.nascita?new Date(p.nascita).getFullYear():''}</div></div>
     </div>`).join('');
   dd.classList.add('show');
 }
 
+// Il nome si ricava dall'id: passato dentro onclick come testo, un cognome con
+// l'apostrofo (D'Angelo) rompeva il clic.
+function _nomePazDaId(id){ const p=DB.pazienti.find(x=>x.id===id); return p?`${p.cognome} ${p.nome}`:''; }
 function selectCalPaz(id, nome){
+  if(nome===undefined) nome=_nomePazDaId(id);
   _calSelectedPazId=id;
   document.getElementById('cal-paz-search').value='';
   document.getElementById('cal-paz-dropdown').classList.remove('show');
@@ -10371,7 +10375,7 @@ function apriGiornata(date){
     if(v.data===date){
       const icons={'gyno':'🌸','ob':'🤰','eco':'🖥️','gen':'🩺','pr':'🔍','ped':'👧'};
       tb.innerHTML+=`<tr>
-        <td class="td-link" onclick="openPaziente(${p.id})">${p.cognome} ${p.nome}</td>
+        <td class="td-link" onclick="openPaziente(${p.id})">${_escHtml(p.cognome)} ${_escHtml(p.nome)}</td>
         <td>${icons[v.tipo]||'🩺'} ${v.tipo?.toUpperCase()}</td>
         <td>${v.diagnosi||'–'}</td>
         <td style="display:flex;gap:6px;">
@@ -12130,14 +12134,15 @@ function searchNpPaz(q){
   const res=DB.pazienti.filter(p=>(p.nome+' '+p.cognome).toLowerCase().includes(q.toLowerCase())).slice(0,8);
   if(!res.length){dd.classList.remove('show');return;}
   dd.innerHTML=res.map(p=>`
-    <div class="paz-dd-item" onclick="selectNpPaz(${p.id},'${p.cognome} ${p.nome}')">
+    <div class="paz-dd-item" onclick="selectNpPaz(${Number(p.id)})">
       <span>👩‍⚕️</span>
-      <div><div style="font-weight:600">${p.cognome} ${p.nome}</div><div style="font-size:0.72rem;color:var(--label4)">${p.nascita?new Date(p.nascita).getFullYear():''}</div></div>
+      <div><div style="font-weight:600">${_escHtml(p.cognome)} ${_escHtml(p.nome)}</div><div style="font-size:0.72rem;color:var(--label4)">${p.nascita?new Date(p.nascita).getFullYear():''}</div></div>
     </div>`).join('');
   dd.classList.add('show');
 }
 
 function selectNpPaz(id,nome){
+  if(nome===undefined) nome=_nomePazDaId(id);
   _npSelectedPazId=id;
   document.getElementById('np-paz-search').value='';
   document.getElementById('np-paz-dropdown').classList.remove('show');
@@ -16090,7 +16095,7 @@ function stampaRiepilogoGravidanza(pazId, gravidanzaId){
     <div class="riep-header">${printHeaderHtml()}</div>
     <div class="pdf-banner no-print">Il pulsante <strong>Scarica PDF</strong> qui sopra salva subito il file. In alternativa, da <strong>Stampa</strong> puoi scegliere "Salva come PDF" nella finestra di stampa.</div>
     <h1>Riepilogo Completo Gravidanza<span class="stato-pill ${conclusa?'conclusa':'attiva'}">${conclusa?'Conclusa':'In corso'}</span></h1>
-    <div class="sub"><strong>${p.cognome} ${p.nome}</strong>${dataInizio?' · Iniziata il '+dataInizio:''}${conclusa&&grav?.dataConclusione?' · Conclusa il '+_gsDataIt(grav.dataConclusione):''}${conclusa&&grav?.esito?' · Esito: '+_escHtml(grav.esito):''}${(!conclusa&&ultimaSettimane)?' · Epoca attuale: '+ultimaSettimane:''} · ${visiteGravidanza.length} visit${visiteGravidanza.length>1?'e':'a'} registrat${visiteGravidanza.length>1?'e':'a'}</div>
+    <div class="sub"><strong>${_escHtml(p.cognome)} ${_escHtml(p.nome)}</strong>${dataInizio?' · Iniziata il '+dataInizio:''}${conclusa&&grav?.dataConclusione?' · Conclusa il '+_gsDataIt(grav.dataConclusione):''}${conclusa&&grav?.esito?' · Esito: '+_escHtml(grav.esito):''}${(!conclusa&&ultimaSettimane)?' · Epoca attuale: '+ultimaSettimane:''} · ${visiteGravidanza.length} visit${visiteGravidanza.length>1?'e':'a'} registrat${visiteGravidanza.length>1?'e':'a'}</div>
 
     <table class="riep-table">
       <thead><tr><th>Data</th><th>Tipo</th><th>Epoca</th><th>Peso materno</th><th>PA</th><th>Peso fetale (EFW)</th></tr></thead>
@@ -16221,7 +16226,7 @@ function apriCurveCrescita(pazId, vid){
     @media print{.grid{grid-template-columns:1fr 1fr}}
   </style></head><body>
     <h1>📈 Curve di Crescita Fetale — Paladini 2005</h1>
-    <div class="sub"><strong>${p.cognome} ${p.nome}</strong> · ${ecoGravidanza.length} ecografi${ecoGravidanza.length>1?'e':'a'} registrat${ecoGravidanza.length>1?'e':'a'} per questa gravidanza</div>
+    <div class="sub"><strong>${_escHtml(p.cognome)} ${_escHtml(p.nome)}</strong> · ${ecoGravidanza.length} ecografi${ecoGravidanza.length>1?'e':'a'} registrat${ecoGravidanza.length>1?'e':'a'} per questa gravidanza</div>
     <div class="grid">`;
 
   parametri.forEach(par=>{
@@ -17066,7 +17071,7 @@ function showApptPopup(appts, oggi){
       <!-- Info -->
       <div style="flex:1">
         <div style="font-weight:700;font-size:.95rem;color:var(--label);margin-bottom:3px">
-          <span onclick="closeModal('popup-appts');apriModificaAppuntamento('${a.id}')" style="cursor:pointer;color:var(--primary);text-decoration:underline;text-decoration-style:dotted" title="Modifica questo appuntamento">${a.pazienteNome||'Paziente'} ✏️</span></div>
+          <span onclick="closeModal('popup-appts');apriModificaAppuntamento('${a.id}')" style="cursor:pointer;color:var(--primary);text-decoration:underline;text-decoration-style:dotted" title="Modifica questo appuntamento">${_escHtml(a.pazienteNome||'Paziente')} ✏️</span></div>
         <div style="font-size:.8rem;color:var(--label3);margin-bottom:4px">
           ${ICONS[a.tipo]||'🩺'} ${a.tipo||'–'} ${a.durata?'· '+a.durata+' min':''}
         </div>
@@ -17104,7 +17109,7 @@ function renderFBAppts(){
         <div style="font-family:var(--font-serif);font-size:1.05rem;font-weight:700;color:var(--primary);line-height:1;white-space:nowrap;background:var(--surface2);border-radius:8px;padding:6px 4px">${a.ora||'--:--'}</div>
       </div>
       <div style="flex:1">
-        <div style="font-weight:700;font-size:.875rem;color:var(--label)" ${nomeClick}>${a.pazienteNome||'–'} ${centroHtml}</div>
+        <div style="font-weight:700;font-size:.875rem;color:var(--label)" ${nomeClick}>${_escHtml(a.pazienteNome||'–')} ${centroHtml}</div>
         <div style="font-size:.78rem;color:var(--label3)">${ICONS[a.tipo]||'🩺'} ${a.tipo||''} ${a.durata?'· '+a.durata+' min':''}</div>
         ${a.note?`<div style="font-size:.75rem;color:var(--label4);margin-top:3px;font-style:italic">${a.note}</div>`:''}
       </div>
@@ -17130,7 +17135,7 @@ function renderFBAppts(){
     const centroHtml=a.createdByOrg?`<div style="font-size:.7rem;color:var(--primary);font-weight:600">🏥 ${a.createdByOrg}</div>`:`<div style="font-size:.7rem;color:var(--purple);font-weight:600">${gsIconaOperatore()} ${_escHtml(gsUserNome||'Studio')}</div>`;
     return `<tr>
     <td><strong>${new Date(a.data+'T12:00:00').toLocaleDateString('it-IT')}</strong><br><span style="color:var(--label4);font-size:.8rem">${a.ora||'–'}</span></td>
-    <td class="td-name"><span ${nomeClick}>${a.pazienteNome||'–'}</span>${centroHtml}</td>
+    <td class="td-name"><span ${nomeClick}>${_escHtml(a.pazienteNome||'–')}</span>${centroHtml}</td>
     <td>${ICONS[a.tipo]||'🩺'} ${a.tipo||'–'}</td>
     <td>${a.durata?a.durata+' min':'–'}</td>
     <td>${STATI[a.stato]||''}</td>
