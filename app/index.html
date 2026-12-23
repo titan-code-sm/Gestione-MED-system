@@ -15,15 +15,17 @@
 <link rel="apple-touch-icon" sizes="180x180" href="logo.png">
 <link rel="icon" type="image/png" href="logo.png">
 <title>MED System Gineco</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<!-- Firebase SDK (solo Firestore, no Storage) -->
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-functions-compat.js"></script>
+<!-- Librerie e carattere inclusi nell'app (cartella vendor/), non scaricati da
+     internet a ogni avvio: l'app parte anche senza rete e nessun sito esterno
+     può cambiare il codice che legge l'archivio. Versioni in vendor/VERSIONI.txt. -->
+<link href="vendor/inter/inter.css" rel="stylesheet">
+<!-- Firebase SDK (solo account e testi del medico: i dati clinici restano sul dispositivo) -->
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-functions-compat.js"></script>
 <!-- html2pdf: genera un vero file PDF scaricabile dal referto, senza passare dalla finestra di stampa del browser -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="vendor/html2pdf.bundle.min.js"></script>
 <style>
 :root{
   --bg:#f4f6f8;
@@ -791,7 +793,7 @@ input.ob-settimane-big{font-size:1.5rem;font-weight:800;font-family:var(--font-s
 .fb-status-bar{display:flex;align-items:center;gap:7px;padding:8px 20px;font-size:0.7rem;color:var(--label4);border-bottom:1px solid var(--separator);}
 .fb-dot{width:7px;height:7px;border-radius:50%;background:#cbd5e1;flex-shrink:0;transition:background 0.4s;}
 .fb-dot.connected{background:var(--green);}
-.fb-dot.error{background:var(--red);}
+.fb-dot.error,.fb-dot.offline{background:var(--orange);}
 .fb-dot.loading{background:var(--orange);animation:fbpulse 1s ease-in-out infinite;}
 @keyframes fbpulse{0%,100%{opacity:1}50%{opacity:0.3}}
 
@@ -15235,7 +15237,7 @@ function _gsConsegnaPdf(lavoro, nomeFile){
 // del PDF. Una foto per foglio: niente righe tagliate tra due pagine e niente
 // limite di altezza dell'immagine nelle cartelle lunghe.
 function _generaEScaricaPdf(p, visite, perCartella, nomeFile, logDescrizione){
-  if(typeof html2pdf==='undefined'){ if(typeof gsToast==='function') gsToast('⚠️ Libreria PDF non disponibile: verifica la connessione internet e riprova','gs-error'); return; }
+  if(typeof html2pdf==='undefined'){ if(typeof gsToast==='function') gsToast('⚠️ Libreria PDF non disponibile: riavvia il programma e riprova','gs-error'); return; }
   if(typeof gsToast==='function') gsToast('📄 Generazione PDF in corso…','gs-info');
   let contenitore=null, ripristinaSfondo=()=>{};
   const fine=()=>{ ripristinaSfondo(); if(contenitore) contenitore.remove(); };
@@ -15844,7 +15846,7 @@ function stampaRiepilogoGravidanza(pazId, gravidanzaId){
   }).join('');
 
   let html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${nomeFile}</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script>
+  <script src="${new URL('vendor/html2pdf.bundle.min.js', location.href).href}"><\/script>
   <style>
     ${printStyleComune()}
     :root{--primary:var(--print-acc);--primary-dim:#fbe9ef;--label:#1a1a1a;--label3:#777}
@@ -15916,7 +15918,7 @@ function stampaRiepilogoGravidanza(pazId, gravidanzaId){
   html+=`<div class="fonte">Documento generato da ${GS_APP_NOME_COMPLETO} il ${new Date().toLocaleDateString('it-IT')}. Riepilogo a uso clinico/informativo della paziente. Percentili di crescita fetale orientativi (INTERGROWTH-21st) — verificare con il calcolatore ufficiale prima dell'uso clinico.</div>
     <script>
       function scaricaPdfRiepilogo(btn){
-        if(typeof html2pdf==='undefined'){ alert('Libreria PDF non disponibile: verifica la connessione internet e riprova.'); return; }
+        if(typeof html2pdf==='undefined'){ alert('Libreria PDF non disponibile: riavvia il programma e riprova.'); return; }
         var stato=document.getElementById('riep-pdf-stato');
         if(stato) stato.textContent='Generazione PDF in corso…';
         if(btn) btn.disabled=true;
@@ -16944,7 +16946,7 @@ function initFirebase() {
     try{ gsFunctions = app.functions('europe-west1'); }catch(e){ console.warn('Functions non inizializzate:', e.message); }
     gsAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); // persiste tra le visite, ma solo per questo file
     gsFirebaseReady = true;
-    setFbStatus('connected', 'Connesso');
+    _aggiornaStatoRete();
     if(GS_SITO_DEMO){ avviaSitoDemo(); return; } // sito web: solo demo, nessun account
 
     // L'accesso ai dati avviene SOLO dopo che Firebase Auth confirma l'utente.
@@ -16979,7 +16981,7 @@ function initFirebase() {
       }
     });
   } catch(e) {
-    setFbStatus('error', 'Errore Firebase');
+    setFbStatus('error', 'Servizio online non disponibile · dati al sicuro su questo dispositivo');
     console.warn('Firebase init error:', e.message);
   }
 }
@@ -17008,6 +17010,16 @@ function confermaEsciSenzaBackup(){
   _eseguiLogoutGynoSystem();
 }
 
+// Stato della connessione sotto il nome del medico: un testo comprensibile,
+// non gergo tecnico. Le pazienti sono sempre sul dispositivo: senza rete si
+// lavora lo stesso, mancano solo account, testi e promemoria via email.
+function _aggiornaStatoRete(){
+  if(!gsFirebaseReady) return;
+  if(navigator.onLine===false) setFbStatus('offline', 'Non in linea · dati al sicuro su questo dispositivo');
+  else setFbStatus('connected', 'In linea');
+}
+window.addEventListener('online', _aggiornaStatoRete);
+window.addEventListener('offline', _aggiornaStatoRete);
 function setFbStatus(state, msg) {
   const dot = document.getElementById('gs-fb-dot');
   const txt = document.getElementById('gs-fb-txt');
