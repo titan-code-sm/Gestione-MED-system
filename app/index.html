@@ -1216,6 +1216,11 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
   .cerca-rapida-btn{margin:6px 12px 0;justify-content:center;padding:8px 0;}
   nav{padding:10px 12px;}
   nav button,.nav-nuova-btn{font-size:0;justify-content:center;padding:0;min-height:46px;gap:0;}
+  /* Sul tablet il nome sotto l'icona: col dito non c'è il passaggio del mouse
+     che lo mostrava, e undici icone non si imparano a memoria. */
+  aside{width:88px;}
+  nav{padding:10px 6px;}
+  nav button{flex-direction:column;font-size:.62rem;line-height:1.15;gap:3px;padding:6px 2px;min-height:56px;text-align:center;white-space:normal;letter-spacing:0;}
   .nav-nuova-btn{margin:8px 12px 0;}
   .nav-nuova-btn .nav-icon .ic{width:22px;height:22px;}
   nav button .nav-icon{font-size:1.2rem;}
@@ -1367,7 +1372,7 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
       <div class="nav-group-label">Strumenti</div>
       <button onclick="naviga('guide')" id="nav-guide" data-modelli="gineco"><span class="nav-icon">📖</span>Linee Guida</button>
       <button onclick="naviga('farmacia')" id="nav-farmacia" data-modelli="gineco"><span class="nav-icon">💊</span>Farmacia</button>
-      <button onclick="naviga('utility')" id="nav-utility"><span class="nav-icon">🧮</span>Utility</button>
+      <button onclick="naviga('utility')" id="nav-utility"><span class="nav-icon">🧮</span>Strumenti clinici</button>
       <button onclick="naviga('backup')" id="nav-backup"><span class="nav-icon">🗄️</span>Archiviazione</button>
     </div>
     <div class="nav-group" id="nav-group-admin" style="display:none">
@@ -1714,7 +1719,7 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
 <!-- UTILITY -->
 <div id="sec-utility" class="section">
   <div class="page-header">
-    <div><div class="page-title">Strumenti Clinici</div><div class="page-subtitle">Calcolatori e valori di riferimento</div></div>
+    <div><div class="page-title">Strumenti clinici</div><div class="page-subtitle">Calcolatori e valori di riferimento</div></div>
   </div>
   <div class="g3" data-modelli="gineco">
     <div class="card">
@@ -1815,7 +1820,7 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
 
   <div class="card" style="margin-bottom:16px">
     <div class="card-header">
-      <div><div class="card-title">🗓️ Prossime Sedute</div></div>
+      <div><div class="card-title">🗓️ Prossimi appuntamenti</div></div>
       <span class="badge badge-blue" id="appt-next-badge">0</span>
     </div>
     <div id="appt-next-list"></div>
@@ -1899,7 +1904,7 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
   </div>
 </div>
 
-<!-- MODIFICA APPUNTAMENTO — apribile cliccando il nome della paziente in Oggi / Prossime Sedute / Tutti gli Appuntamenti -->
+<!-- MODIFICA APPUNTAMENTO — apribile cliccando il nome della paziente in Oggi / Prossimi appuntamenti / Tutti gli Appuntamenti -->
 <div id="m-modifica-appuntamento" class="overlay">
   <div class="modal-sm" style="width:520px">
     <h3>✏️ Modifica Appuntamento</h3>
@@ -9223,7 +9228,7 @@ function renderCalendar(){
     (typeof GS_APPTS!=='undefined'?GS_APPTS:[])
       .filter(a=>a.data===str && a.stato!=='cancellato')
       .sort((x,y)=>(x.ora||'99:99').localeCompare(y.ora||'99:99'))
-      .forEach(a=>eventi.push({cls:'appt', txt:`${a.ora?a.ora+' ':''}${a.pazienteNome||'Paziente'}`}));
+      .forEach(a=>eventi.push({cls:'appt', txt:`${a.ora?a.ora+' ':''}${a.pazienteNome||'Paziente'}`, breve:`${a.ora?a.ora+' ':''}${String(a.pazienteNome||'Paziente').trim().split(/\s+/)[0]}`}));
     // 2) Eventi dell'agenda locale (note / appuntamenti / promemoria)
     DB.agenda.filter(x=>x.data===str)
       .sort((x,y)=>(x.ora||'99:99').localeCompare(y.ora||'99:99'))
@@ -9233,16 +9238,18 @@ function renderCalendar(){
         const nome=paz?`${paz.cognome} ${paz.nome}`:'';
         const testo=(tipo==='appuntamento'&&nome)?nome:(ev.text||ev.testo||nome||tipo);
         eventi.push({cls: tipo==='appuntamento'?'agenda':(tipo==='promemoria'?'prom':'nota'),
-                     txt:`${ev.ora?ev.ora+' ':''}${testo}`});
+                     txt:`${ev.ora?ev.ora+' ':''}${testo}`, breve:`${ev.ora?ev.ora+' ':''}${paz?paz.cognome:testo}`});
       });
     // 3) Promemoria delle pazienti scadenti quel giorno
     DB.pazienti.forEach(p=>(p.alerts||[]).forEach(a=>{
-      if(a.data===str) eventi.push({cls:'prom', txt:`${p.cognome}: ${a.testo||'promemoria'}`});
+      if(a.data===str) eventi.push({cls:'prom', txt:`${p.cognome}: ${a.testo||'promemoria'}`, breve:`🔔 ${p.cognome}`});
     }));
 
     const cls=`cal-day${str===oggi?' today':''}${(isSun||isHol)&&str!==oggi?' sunday':''}${isHol?' holiday':''}`;
     const visibili=eventi.slice(0,MAX_VISIBILI)
-      .map(e=>`<div class="cal-ev ${e.cls}">${esc(e.txt)}</div>`).join('');
+      // Nella casella solo ora e cognome (prima il testo veniva troncato e non si
+      // capiva chi fosse): il dettaglio completo è nel suggerimento e aprendo il giorno.
+      .map(e=>`<div class="cal-ev ${e.cls}" title="${esc(e.txt)}">${esc(e.breve||e.txt)}</div>`).join('');
     const extra=eventi.length>MAX_VISIBILI?`<div class="cal-ev-more">+${eventi.length-MAX_VISIBILI} altr${eventi.length-MAX_VISIBILI===1?'o':'i'}</div>`:'';
     const titleAttr=eventi.length?` title="${esc(eventi.map(e=>e.txt).join(' · '))}"`:'';
     b.innerHTML+=`<div class="${cls}" onclick="openDay('${str}')"${titleAttr}>
@@ -11880,7 +11887,7 @@ const FEATURE_TOGGLES=[
   {key:'consensi', label:'Consensi', desc:'Moduli di consenso informato pronti da far firmare', navId:'nav-consensi'},
   {key:'guide', label:'Linee Guida', desc:'Protocolli ACOG · SIGO · FIGO · ISUOG', navId:'nav-guide', modelli:'gineco'},
   {key:'farmacia', label:'Farmacia', desc:'Prontuario farmaci per patologia', navId:'nav-farmacia', modelli:'gineco'},
-  {key:'utility', label:'Utility', desc:'Calcolatrici e strumenti vari', navId:'nav-utility'}
+  {key:'utility', label:'Strumenti clinici', desc:'Calcolatrici e strumenti vari', navId:'nav-utility'}
 ].filter(f=>!f.modelli || f.modelli===GS_MODELLO);
 function featureFlagsKey(){ return 'gs_feature_flags_' + (typeof gsCurrentUser!=='undefined' && gsCurrentUser ? gsCurrentUser.uid : 'anon'); }
 function getFeatureFlags(){
@@ -17088,7 +17095,9 @@ function renderFBAppts(){
   function apptRow(a,showDate=false){
     const dStr=showDate?new Date(a.data+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' ':'';
     const nomeClick=`onclick="apriModificaAppuntamento('${a.id}')" style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted" title="Modifica questo appuntamento"`;
-    const centroHtml=a.createdByOrg?`<span class="badge badge-blue" style="margin-left:6px">🏥 ${a.createdByOrg}</span>`:`<span class="badge badge-purple" style="margin-left:6px">${gsIconaOperatore()} ${_escHtml(gsUserNome||'Studio')}</span>`;
+    // Il nome del medico su ogni riga non serve in uno studio con un solo
+    // medico: compare solo l'organizzazione, se l'appuntamento arriva da fuori.
+    const centroHtml=a.createdByOrg?`<span class="badge badge-blue" style="margin-left:6px">🏥 ${_escHtml(a.createdByOrg)}</span>`:'';
     return `<div style="display:flex;align-items:flex-start;gap:12px;padding:12px;border-bottom:1px solid var(--separator)">
       <div style="min-width:58px;text-align:center;flex-shrink:0">
         ${showDate?`<div style="font-size:.65rem;color:var(--label4);font-weight:700;margin-bottom:3px">${dStr}</div>`:''}
