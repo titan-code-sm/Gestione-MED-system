@@ -1720,12 +1720,8 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
     <div class="card">
       <h4 style="font-family:var(--font-serif);font-size:1.1rem;margin-bottom:20px;">🤰 Ruota Ostetrica</h4>
       <div class="form-group">
-        <label class="form-label">Data Ultima Mestruazione (LMP)</label>
-        <input type="date" id="calc-lmp" onchange="calcolaDPP()">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Durata del ciclo (giorni)</label>
-        <input type="number" id="calc-ciclo" value="28" min="20" max="45" oninput="calcolaDPP()">
+        <label class="form-label" for="calc-lmp">Data dell'ultima mestruazione</label>
+        <input type="date" id="calc-lmp" onchange="calcolaDPP()" oninput="calcolaDPP()">
       </div>
       <div id="res-dpp-box" style="display:none;margin-top:16px;">
         <div class="g2" style="gap:10px;">
@@ -2702,8 +2698,13 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
       <div class="form-group"><label class="form-label">Specializzazione / titolo</label><textarea id="set-print-spec" rows="2" placeholder="Medico Chirurgo&#10;Specialista in Ginecologia e Ostetricia" title="Ogni riga va a capo anche nel referto"></textarea></div>
     </div>
     <div class="field-row r2" style="margin-bottom:10px">
-      <div class="form-group"><label class="form-label">Indirizzo studio</label><textarea id="set-print-indirizzo" rows="2" placeholder="Via Roma 12, Città&#10;Codice fiscale / P. IVA" title="Ogni riga va a capo anche nel referto"></textarea></div>
+      <div class="form-group"><label class="form-label">Indirizzo studio</label><textarea id="set-print-indirizzo" rows="2" placeholder="Via Roma 12, Città" title="Ogni riga va a capo anche nel referto"></textarea></div>
       <div class="form-group"><label class="form-label">Telefono / email</label><textarea id="set-print-contatti" rows="2" placeholder="Tel. 000 000000&#10;email: info@studiomedico.it" title="Ogni riga va a capo anche nel referto"></textarea></div>
+    </div>
+    <div class="field-row r2" style="margin-bottom:10px">
+      <div class="form-group"><label class="form-label" for="set-print-cftipo">Codice fiscale o partita IVA</label>
+        <select id="set-print-cftipo"><option value="cf">Codice fiscale</option><option value="piva">Partita IVA</option></select></div>
+      <div class="form-group"><label class="form-label" for="set-print-cfpiva">Numero</label><input type="text" id="set-print-cfpiva" placeholder="es. RSSMRA80A41H501U oppure 01234567890" autocomplete="off" style="text-transform:uppercase"></div>
     </div>
     <div class="field-row r2" style="margin-bottom:10px">
       <div class="form-group"><label class="form-label">Testo della firma</label><input type="text" id="set-print-firma" placeholder="es. Dott.ssa Maria Rossi"></div>
@@ -3296,6 +3297,20 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
             <div class="field-row r2">
               <div class="form-group"><label class="form-label">Ecografo (selezionabile e modificabile)</label><input id="gd-ecografo" list="dl-gd-ecografo" placeholder="es. Voluson S10"></div>
               <div class="form-group"><label class="form-label">Sonda (selezionabile e modificabile)</label><input id="gd-sonda" list="dl-gd-sonda" placeholder="TV / TA / TV+TA / TR"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="gd-fattori-limitanti">Fattori limitanti l'esame (selezione multipla)</label>
+              <select onchange="appendComboText('gd-fattori-limitanti',this.options[this.selectedIndex].text);this.selectedIndex=0" aria-label="Aggiungi fattore limitante">
+                <option value="">-- Aggiungi fattore --</option>
+                <option>Nessuno</option>
+                <option>Intenso meteorismo intestinale</option>
+                <option>BMI</option>
+                <option>Scarsa ecogenicità di parete addominale</option>
+                <option>Pregressi interventi chirurgici</option>
+                <option>Vescica vuota</option>
+                <option>Utero retroverso</option>
+              </select>
+              <textarea id="gd-fattori-limitanti" rows="2" style="margin-top:6px"></textarea>
             </div>
           </div>
 
@@ -5311,7 +5326,7 @@ const GD_FIELDS=['eta','altezza','peso','para','menarca','um','pa','menopausa',
   'ciclo-ritmo','ciclo-durata','ciclo-quantita','terapia-orm','dispareunia','dismenorrea','fumo',
   'screening-cervicale','screening-mammo','allergie','terapie-atto','chirurgia','patologie',
   'cefalea','emicrania','familiarita','motivo','esame-generale','speculum','prelievi','bimanuale',
-  'ecografo','sonda','ecografia','conclusioni','esami-richiesti','terapia','prossimi',
+  'ecografo','sonda','fattori-limitanti','ecografia','conclusioni','esami-richiesti','terapia','prossimi',
   // Sintomi e contraccezione (tab Motivo)
   'sint-dolore','sint-sangu','sint-perdite','sint-prurito','sint-dispareunia',
   // Colposcopia / Citologia / HPV
@@ -10750,11 +10765,12 @@ function caricaDiarioPersonale(){
 
 function calcolaDPP(){
   const lmp=document.getElementById('calc-lmp').value; if(!lmp)return;
-  const ciclo=parseInt(document.getElementById('calc-ciclo')?.value)||28;
-  const corr=Math.max(-10,Math.min(20,ciclo-28));
-  const d=new Date(lmp+'T12:00:00'); d.setDate(d.getDate()+280+corr);
+  // Regola di Naegele (UM + 280 giorni), senza correzione per la durata del
+  // ciclo, come richiesto dalla dottoressa: la datazione si corregge
+  // poi con l'ecografia.
+  const d=new Date(lmp+'T12:00:00'); d.setDate(d.getDate()+280);
   document.getElementById('res-dpp').textContent=d.toLocaleDateString('it-IT');
-  const diff=Math.round((new Date(gsOggi()+'T12:00:00')-new Date(lmp+'T12:00:00'))/86400000)-corr;
+  const diff=Math.round((new Date(gsOggi()+'T12:00:00')-new Date(lmp+'T12:00:00'))/86400000);
   const w=Math.floor(diff/7), g=diff%7;
   document.getElementById('res-weeks').textContent=`${w}+${g}`;
   const trimName=w<14?'🌱 I Trimestre (0-13+6)':w<28?'🌿 II Trimestre (14-27+6)':w<42?'🌳 III Trimestre (28+)':'📅 Termine superato';
@@ -11765,6 +11781,7 @@ function renderImpostazioni(){
     const V = (id,val)=>{ const e=document.getElementById(id); if(e) e.value = (val==null?'':val); };
     V('set-print-nome', i.nome); V('set-print-spec', i.spec);
     V('set-print-indirizzo', i.indirizzo); V('set-print-contatti', i.contatti);
+    V('set-print-cftipo', i.cfTipo||'cf'); V('set-print-cfpiva', i.cfpiva);
     V('set-print-firma', c.firma);
     V('set-print-font', l.font); V('set-print-formato', l.formato);
     V('set-print-corpo', l.corpo); V('set-print-margine', l.margine);
@@ -11834,6 +11851,8 @@ function _leggiImpostazioniStampa(){
   c.intestazione.spec = g('set-print-spec');
   c.intestazione.indirizzo = g('set-print-indirizzo');
   c.intestazione.contatti = g('set-print-contatti');
+  c.intestazione.cfTipo = g('set-print-cftipo') || 'cf';
+  c.intestazione.cfpiva = g('set-print-cfpiva').toUpperCase().replace(/\s+/g,'');
   c.firma = g('set-print-firma') || c.intestazione.nome;
   const lg = document.getElementById('set-print-logo');
   if(lg && lg.dataset.base64) c.intestazione.logo = lg.dataset.base64;
@@ -12304,7 +12323,7 @@ function riportaFarmaciAttualiInTerapia(tipo){
 // e per le pagine delle curve di crescita / riepilogo gravidanza.
 // Priorità: preferenze personali (localStorage) > default.
 const PRINT_CFG_DEFAULT = {
-  intestazione:{ nome:'', spec:GS_MODELLI[GS_MODELLO].spec, indirizzo:'', contatti:'', logo:'' },
+  intestazione:{ nome:'', spec:GS_MODELLI[GS_MODELLO].spec, indirizzo:'', contatti:'', cfTipo:'cf', cfpiva:'', logo:'' },
   firma:'',
   layout:{ margine:15, font:'Georgia', corpo:11, colore:GS_MODELLO==='gineco'?'#c2185b':'#1e40af', formato:'A4', logo:true, piePagina:'' }
 };
@@ -12366,12 +12385,18 @@ function printStyleComune(extra){
     .print-foot{margin-top:26px;padding-top:8px;border-top:1px solid #ddd;font-size:.7rem;color:#999;text-align:center;}
     ${extra||''}`;
 }
+// Riga «C.F. …» o «P.IVA …» dell'intestazione dei documenti (vuota se non impostata).
+function rigaCfPiva(i){
+  const n=String(i&&i.cfpiva||'').trim();
+  if(!n) return '';
+  return (i.cfTipo==='piva' ? 'P.IVA ' : 'C.F. ') + n;
+}
 function printHeaderHtml(){
   const c=getPrintCfg(), i=c.intestazione;
   const logo=(c.layout.logo && i.logo)?`<img src="${i.logo}" alt="">`:'';
   return `${logo}<div><h1>${_escHtml(i.nome)}</h1>
     <div class="sp">${_escHtml(i.spec)}</div>
-    <div class="ct">${[i.indirizzo,i.contatti].filter(Boolean).map(_escHtml).join(' · ')}</div></div>`;
+    <div class="ct">${[i.indirizzo,i.contatti,rigaCfPiva(i)].filter(Boolean).map(_escHtml).join(' · ')}</div></div>`;
 }
 function printFooterHtml(){
   const c=getPrintCfg();
@@ -12381,7 +12406,7 @@ function printFooterHtml(){
 function getIntestazioneRicetta(){
   const c=getPrintCfg();
   return { nome:c.intestazione.nome, spec:c.intestazione.spec, indirizzo:c.intestazione.indirizzo,
-           contatti:c.intestazione.contatti, logo:(c.layout.logo?c.intestazione.logo:''),
+           contatti:[c.intestazione.contatti, rigaCfPiva(c.intestazione)].filter(Boolean).join('\n'), logo:(c.layout.logo?c.intestazione.logo:''),
            colore:c.layout.colore, font:c.layout.font, firma:c.firma };
 }
 
@@ -14925,7 +14950,7 @@ function _gsCssDocumento(l, M){
 .gs-pg-piede{flex:none;display:flex;justify-content:space-between;gap:12px;font-size:8pt;line-height:1.3;color:#777;padding-top:4px;margin-top:8px;}
 .gs-pg-piede:empty,.gs-pg-piede.vuoto{display:none;}
 .gs-pg-piede .gs-pg-num{white-space:nowrap;margin-left:auto;}
-.gs-int{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;min-height:2cm;}
+.gs-int{display:flex;align-items:flex-start;justify-content:flex-end;gap:16px;min-height:2cm;}
 .gs-int img{display:block;max-width:3.36cm;max-height:2.54cm;width:auto;height:auto;object-fit:contain;flex:none;}
 .gs-int .dx{text-align:right;}
 .gs-linea{height:0;border-top:2px solid ${col};}
@@ -14936,7 +14961,7 @@ function _gsCssDocumento(l, M){
 .gs-tit{font-size:14pt;font-weight:700;text-align:center;text-transform:uppercase;margin-top:12px;}
 .gs-sub{font-size:11pt;text-align:center;}
 .gs-sez{font-size:12pt;font-weight:700;text-transform:uppercase;padding-top:1.32em;}
-.gs-riga{font-size:12pt;overflow-wrap:anywhere;}
+.gs-riga{font-size:12pt;overflow-wrap:anywhere;text-align:justify;hyphens:auto;}
 .gs-riga b{font-weight:400;}
 .gs-riga.gr b{font-weight:700;}
 .gs-riga.sp{padding-top:1.32em;}
@@ -14980,17 +15005,18 @@ function _gsBlocchiReferto(v, c, perCartella){
   b.push({html:`<div class="gs-firma"><div><div class="fn">${_escHtml(c.firma||c.intestazione.nome||'')}</div><div class="fl">_____________________</div></div></div>`, conPrecedente:true});
   return b;
 }
-// Intestazione del referto come il modello Word: logo a sinistra (alto al
-// massimo 2,5 cm, largo al massimo 3,4 cm: va bene sia un logo orizzontale sia
-// uno verticale), dati del medico a destra riga per riga, linea turchese; sotto
+// Intestazione del referto come il modello Word: logo (alto al massimo 2,5 cm,
+// largo al massimo 3,4 cm: va bene sia un logo orizzontale sia uno verticale)
+// e dati del medico riga per riga, tutto a destra, linea turchese; sotto
 // i dati della paziente a sinistra e la data a destra, poi l'altra linea.
 function _gsBlocchiIntestazione(p, c, etichettaData, dataStr){
   const i=c.intestazione;
-  // Dalla 1.9.1 il logo sta a destra e i dati del medico a sinistra.
   const logo=i.logo && c.layout.logo!==false ? `<img src="${i.logo}" alt="">` : '<span></span>';
-  const righe=[i.nome, i.spec, i.indirizzo, i.contatti].flatMap(x=>String(x||'').split(/\r?\n/)).map(x=>x.trim()).filter(Boolean);
+  const righe=[i.nome, i.spec, i.indirizzo, i.contatti, rigaCfPiva(i)].flatMap(x=>String(x||'').split(/\r?\n/)).map(x=>x.trim()).filter(Boolean);
+  // Dalla 1.9.8 (richiesta della dottoressa) tutta l'intestazione sta a destra:
+  // da sinistra a destra il logo e poi le righe del medico, allineate a destra.
   return [
-    {html:`<div><div class="gs-int"><div class="sx">${righe.map(r=>`<div>${_escHtml(r)}</div>`).join('')}</div>${logo}</div><div class="gs-linea l1"></div></div>`, lega:true},
+    {html:`<div><div class="gs-int">${logo}<div class="dx">${righe.map(r=>`<div>${_escHtml(r)}</div>`).join('')}</div></div><div class="gs-linea l1"></div></div>`, lega:true},
     {html:`<div><div class="gs-paz">
       <div><div>${_escHtml(`${p.nome} ${p.cognome}`)}</div><div>Data di nascita: ${_escHtml(_gsDataIt(p.nascita))}</div><div>CF: ${_escHtml(p.cf||'–')}</div></div>
       <div class="dx">${_escHtml(etichettaData)}: ${_escHtml(dataStr)}</div>
@@ -15420,7 +15446,8 @@ function _getRefertoSezioniBase(v){
         ['Patologie',o.patologie],['Terapie in atto',o['terapie-atto']],['Allergie',o.allergie],
         ['Fumo',o.fumo],['Familiarità',o.familiarita],['Anamnesi partner',o.partner]
       ]},
-      {icon:'',title:'Visita Ostetrica',rows:[
+      // Senza titolo di sezione: «VISITA OSTETRICA» è già il titolo del referto
+      {icon:'',title:'Visita Ostetrica',senzaTitolo:true,rows:[
         ['Settimane',o.settimane],['PA',o.pressione],['Score TEV',o['score-tev']],
         ['',_refInRiga([['Peso attuale',o.peso?o.peso+' kg':''],['Incremento ponderale',o.incremento]])],
         ['',o.referto,{spazio:true}],
@@ -15428,7 +15455,8 @@ function _getRefertoSezioniBase(v){
         ['Visita ostetrica',o.vo,{spazio:true,etichettaGr:true}]
       ]},
       sezEco, sezBio, sezDop, sezInfo,
-      {icon:'',title:'Note Ecografiche',rows:[['Note',o['note-eco']]]},
+      // Solo il testo compilato, senza le scritte «Note ecografiche» e «Note»
+      {icon:'',title:'Note Ecografiche',senzaTitolo:true,rows:[['',o['note-eco']]]},
       {icon:'',title:'Counselling',senzaTitolo:true,rows:[['',o['counselling-txt']]]},
       {icon:'',title:'Prescrizioni Esami',rows:[['',o['prescrizioni-txt']]]},
       {icon:'',title:'Terapia',rows:[['Si prescrive',o.terapia]]},
@@ -15468,7 +15496,7 @@ function _getRefertoSezioniBase(v){
         ['',e['note-eco'],{stile:'nota'}],
         ['',e.informativa?GD.informativaEco:'',{stile:'nota',spazio:!!(e['note-eco']&&String(e['note-eco']).trim())}]
       ]},
-      {icon:'',title:'Conclusioni',senzaTitolo:true,rows:[['Conclusioni',e.diagnosi,{stile:'valoreGrassetto'}]]},
+      {icon:'',title:'Conclusioni',senzaTitolo:true,rows:[['Conclusioni',e.diagnosi,{stile:'grassetto'}]]},
       {icon:'',title:'Terapia',rows:[['',e.terapia]]},
       {icon:'',title:'Prossimo Controllo',rows:[['',e.prossimo]]}
     ];
@@ -15558,7 +15586,7 @@ function _getRefertoSezioniBase(v){
       ['Generale',g['esame-generale']],['Speculum',g.speculum],['Prelievi',g.prelievi],['Bimanuale',g.bimanuale]
     ]},
     {icon:'',title:_refTitoloEco(g.ecografo,g.sonda,' - '),rows:[
-      ['Referto',g.ecografia],['',g.informativa?GD.informativa:'',{stile:'nota',spazio:true}]
+      ['Fattori limitanti',g['fattori-limitanti']],['Referto',g.ecografia],['',g.informativa?GD.informativa:'',{stile:'nota',spazio:true}]
     ]},
     {icon:'',title:'Citologia (Pap-Test)',rows:[
       ['Data',g['pap-data']?new Date(g['pap-data']).toLocaleDateString('it-IT'):''],['Risultato',g['pap-esito']]
