@@ -7694,7 +7694,7 @@ async function bkaScegliCartella(){
 async function bkaImpostaPassword(){
   const giaImpostata=!!(await _bkaPassword());
   const p=await chiediPasswordBackup(giaImpostata?'Cambia la password dei backup':'Password dei backup automatici',
-    'Scegli una password (almeno 8 caratteri) e annotala in un posto sicuro: servirà per aprire i backup su un altro PC (per esempio se questo si guasta). Senza password i backup non si possono aprire in alcun modo.'+(giaImpostata?' I backup già fatti restano apribili con la password precedente.':''), true);
+    'Scegli una password (almeno 10 caratteri, per esempio una frase di tre o quattro parole) e annotala in un posto sicuro: servirà per aprire i backup su un altro PC (per esempio se questo si guasta). Senza password i backup non si possono aprire in alcun modo.'+(giaImpostata?' I backup già fatti restano apribili con la password precedente.':''), true);
   if(p===null) return;
   try{
     await _bkaInvoke('segreto_salva',{nome:'password-backup', valore:p});
@@ -7856,12 +7856,18 @@ async function _impronta(segreto, saltB64){
 async function impostaPin(pin){
   if(!/^\d{4,8}$/.test(pin)) throw new Error('Il PIN deve avere da 4 a 8 cifre');
   localStorage.setItem(_pinChiave(), JSON.stringify(await _impronta(pin)));
+  _salvaErroriPin(0);
 }
 async function verificaPin(pin){
   let s=null; try{ s=JSON.parse(localStorage.getItem(_pinChiave())); }catch(e){}
   if(!s) return false;
   return (await _impronta(pin, s.salt)).hash === s.hash;
 }
+// Il conto dei PIN errati resta salvato sul dispositivo: prima si azzerava
+// chiudendo e riaprendo l'app, e si potevano provare PIN all'infinito.
+function _pinErroriChiave(){ return 'gs_pin_errori_' + (gsCurrentUser ? gsCurrentUser.uid : 'anon'); }
+function _leggiErroriPin(){ return parseInt(localStorage.getItem(_pinErroriChiave()),10) || 0; }
+function _salvaErroriPin(n){ try{ if(n>0) localStorage.setItem(_pinErroriChiave(), String(n)); else localStorage.removeItem(_pinErroriChiave()); }catch(e){} }
 function _bloccoModoPassword(){ return !haPin() || _gsTentativiPin>=5; }
 function _bloccoAggiornaTesti(){
   const pwd=_bloccoModoPassword(), inp=document.getElementById('blocco-pin');
@@ -7873,7 +7879,7 @@ function _bloccoAggiornaTesti(){
 }
 function bloccaApp(){
   if(_gsBloccato || !gsCurrentUser || !gsDbStorageKey || GS_SITO_DEMO) return;
-  _gsBloccato=true; _gsTentativiPin=0;
+  _gsBloccato=true; _gsTentativiPin=_leggiErroriPin();
   document.getElementById('blocco-nome').textContent = gsUserNome || gsCurrentUser.email || '';
   document.getElementById('blocco-err').textContent='';
   document.getElementById('blocco-pin').value='';
@@ -7899,13 +7905,13 @@ async function sbloccaApp(){
     if(e && e.code==='auth/too-many-requests'){ err.textContent='Troppi tentativi: riprova tra qualche minuto.'; return; }
   }
   if(ok){
-    _gsBloccato=false; _gsTentativiPin=0; _gsUltimaAttivita=Date.now();
+    _gsBloccato=false; _gsTentativiPin=0; _salvaErroriPin(0); _gsUltimaAttivita=Date.now();
     document.getElementById('blocco-overlay').style.display='none';
     return;
   }
   inp.value='';
   if(!_bloccoModoPassword()){
-    _gsTentativiPin++;
+    _gsTentativiPin++; _salvaErroriPin(_gsTentativiPin);
     if(_gsTentativiPin>=5){ _bloccoAggiornaTesti(); err.textContent='PIN errato per 5 volte.'; return; }
     err.textContent=`PIN errato (${5-_gsTentativiPin} tentativ${5-_gsTentativiPin===1?'o':'i'} rimast${5-_gsTentativiPin===1?'o':'i'}).`;
   } else err.textContent='Password non corretta.';
@@ -16257,22 +16263,28 @@ function gsB64ToBuf(b64){
 }
 
 // ── Crittografia (Web Crypto, nativa del browser) ──
-async function gsDeriveKey(passphrase, saltB64){
+// Iterazioni PBKDF2 per i nuovi file cifrati: 600.000 (raccomandazione OWASP
+// per PBKDF2-SHA256). I file fatti prima della 1.9.8 ne usano 150.000: il
+// numero è scritto nel file («it») e si rilegge da lì, quindi restano apribili.
+const GS_PBKDF2_ITER = 600000, GS_PBKDF2_ITER_VECCHIE = 150000;
+async function gsDeriveKey(passphrase, saltB64, iterazioni){
   const salt = saltB64 ? gsB64ToBuf(saltB64) : crypto.getRandomValues(new Uint8Array(16));
   const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey(
-    {name:'PBKDF2', salt, iterations:150000, hash:'SHA-256'},
+    {name:'PBKDF2', salt, iterations:iterazioni||GS_PBKDF2_ITER, hash:'SHA-256'},
     baseKey, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']
   );
   return {key, saltB64: gsBufToB64(salt)};
 }
-async function gsEncryptJSON(obj, key, saltB64){
+async function gsEncryptJSON(obj, key, saltB64, iterazioni){
+  const it = iterazioni||GS_PBKDF2_ITER;
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipherBuf = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(obj)));
-  return { v:1, alg:'AES-GCM-256/PBKDF2-150000', salt:saltB64, iv:gsBufToB64(iv), data:gsBufToB64(cipherBuf) };
+  return { v:1, alg:'AES-GCM-256/PBKDF2-'+it, it, salt:saltB64, iv:gsBufToB64(iv), data:gsBufToB64(cipherBuf) };
 }
 async function gsDecryptJSON(payload, passphrase){
-  const {key} = await gsDeriveKey(passphrase, payload.salt);
+  const it = Number(payload.it) || Number((String(payload.alg||'').match(/PBKDF2-(\d+)/)||[])[1]) || GS_PBKDF2_ITER_VECCHIE;
+  const {key} = await gsDeriveKey(passphrase, payload.salt, it);
   const plainBuf = await crypto.subtle.decrypt({name:'AES-GCM', iv:gsB64ToBuf(payload.iv)}, key, gsB64ToBuf(payload.data));
   return JSON.parse(new TextDecoder().decode(plainBuf));
 }
@@ -16355,12 +16367,14 @@ async function confermaPassphraseCifratura(){
   const p2 = document.getElementById('crypto-pass-confirm').value;
   const err = document.getElementById('crypto-pass-err');
   const showErr = m=>{ err.textContent=m; err.style.display='block'; };
-  if(!p1 || p1.length<6){ showErr('La password deve avere almeno 6 caratteri.'); return; }
+  if(!p1){ showErr('Inserisci la password.'); return; }
 
   if(gsCryptoModalMode==='set'){
+    if(p1.length<GS_PASSWORD_BACKUP_MIN){ showErr(`La password deve avere almeno ${GS_PASSWORD_BACKUP_MIN} caratteri.`); return; }
     if(p1!==p2){ showErr('Le due password non coincidono.'); return; }
     const {key, saltB64} = await gsDeriveKey(p1, null);
     localStorage.setItem('gyno_crypto_salt', saltB64);
+    localStorage.setItem('gyno_crypto_iter', String(GS_PBKDF2_ITER));
     gsCryptoKey = key;
     closeModal('modal-crypto-pass');
     aggiornaStatoFsa();
@@ -16368,7 +16382,7 @@ async function confermaPassphraseCifratura(){
     gsToast('🔒 Cifratura attivata, salvataggio automatico avviato', 'gs-success');
   }else{
     const saltB64 = localStorage.getItem('gyno_crypto_salt');
-    const {key} = await gsDeriveKey(p1, saltB64);
+    const {key} = await gsDeriveKey(p1, saltB64, Number(localStorage.getItem('gyno_crypto_iter'))||GS_PBKDF2_ITER_VECCHIE);
     gsCryptoKey = key;
     closeModal('modal-crypto-pass');
     aggiornaStatoFsa();
@@ -16390,7 +16404,7 @@ async function scriviFileLocale(){
     // se nel frattempo è scaduto, ci si ferma silenziosamente qui e la card
     // di stato mostrerà il pulsante per sbloccare/ricollegare.
     if((await gsFsaHandle.queryPermission({mode:'readwrite'})) !== 'granted') return;
-    const payload = await gsEncryptJSON(DB, gsCryptoKey, localStorage.getItem('gyno_crypto_salt'));
+    const payload = await gsEncryptJSON(DB, gsCryptoKey, localStorage.getItem('gyno_crypto_salt'), Number(localStorage.getItem('gyno_crypto_iter'))||GS_PBKDF2_ITER_VECCHIE);
     const writable = await gsFsaHandle.createWritable();
     await writable.write(JSON.stringify(payload));
     await writable.close();
@@ -16491,7 +16505,10 @@ function _blobInBase64(blob){
 }
 
 // Chiede una password in una finestra (mai in un prompt in chiaro).
-// conferma=true: due campi da far coincidere, minimo 8 caratteri.
+// conferma=true: due campi da far coincidere, minimo GS_PASSWORD_BACKUP_MIN caratteri.
+// I backup escono dallo studio (chiavetta, disco in rete): una password corta
+// si indovina provando offline senza limiti, quindi almeno 10 caratteri.
+const GS_PASSWORD_BACKUP_MIN = 10;
 function chiediPasswordBackup(titolo, testo, conferma){
   return new Promise(resolve=>{
     const m=document.getElementById('modal-password-backup');
@@ -16503,7 +16520,7 @@ function chiediPasswordBackup(titolo, testo, conferma){
     const fine=val=>{ m.classList.remove('show'); resolve(val); };
     document.getElementById('pwb-annulla').onclick=()=>fine(null);
     document.getElementById('pwb-ok').onclick=()=>{
-      if(conferma && p1.value.length<8){ err.textContent='Almeno 8 caratteri.'; return; }
+      if(conferma && p1.value.length<GS_PASSWORD_BACKUP_MIN){ err.textContent=`Almeno ${GS_PASSWORD_BACKUP_MIN} caratteri (meglio una frase di tre o quattro parole).`; return; }
       if(conferma && p1.value!==p2.value){ err.textContent='Le due password non coincidono.'; return; }
       if(!p1.value){ err.textContent='Inserisci la password.'; return; }
       fine(p1.value);
@@ -16538,7 +16555,7 @@ async function esportaBackupCompleto(conPassword){
   let password=null;
   if(conPassword){
     password=await chiediPasswordBackup('Proteggi il backup',
-      'Scegli una password (almeno 8 caratteri). Servirà per importare il file: senza, il backup non si può aprire in alcun modo. Conservala in un posto sicuro.', true);
+      'Scegli una password (almeno 10 caratteri, per esempio una frase di tre o quattro parole). Servirà per importare il file: senza, il backup non si può aprire in alcun modo. Conservala in un posto sicuro.', true);
     if(password===null) return false;
   }
   try{

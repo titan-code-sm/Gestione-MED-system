@@ -348,6 +348,21 @@
         return false;
       }
     }
+    // Esportazioni CSV (nomi e dati delle pazienti in chiaro): come i PDF,
+    // nella memoria privata dell'app e aperte subito, non in Download dove
+    // qualunque app con accesso ai file le leggerebbe. I backup (.json) sono
+    // cifrati e restano in Download per poterli copiare altrove.
+    if(/\.csv$/i.test(nome||'')){
+      try{
+        const percorso = await salvaTablet(blob, nome, 'temporanei');
+        if(typeof gsToast==='function') gsToast('📄 File pronto nella memoria protetta dell\'app: per tenerlo usa «Condividi» dall\'app che lo apre.', 'gs-success');
+        return apriPercorso(percorso, 'text/csv');
+      }catch(e){
+        console.error('CSV:', e);
+        if(typeof gsToast==='function') gsToast('⚠️ File non salvato: ' + (e && e.message || e), 'gs-error');
+        return false;
+      }
+    }
     try{
       const percorso = await salvaTablet(blob, nome || 'file.json');
       const breve = String(percorso).split('/').pop();
