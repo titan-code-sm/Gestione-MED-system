@@ -3,15 +3,15 @@ Fonti: pacchetti npm ufficiali, scaricati il 2026-12-23 (tolta solo la riga fina
 Per aggiornarle: sostituire i file e ricalcolare qui sotto le impronte (openssl dgst -sha384 -binary FILE | openssl base64 -A).
 La preparazione dell'app desktop/tablet (desktop/scripts/prepara-app.mjs) si ferma se un file non corrisponde.
 
-firebase 10.14.1 (Apache-2.0)  firebase-*-compat.js
+firebase 13.5.1 (Apache-2.0)  firebase-*-compat.js
 html2pdf.js 0.10.1 (MIT)       html2pdf.bundle.min.js (licenze delle parti incluse in LICENSE-html2pdf-bundle.txt)
 @fontsource/inter 5.3.2 (SIL OFL 1.1)  inter/
 
 Impronte SHA-384:
-zebxDfjFoc1ib2ue3JDMyQ3ZY6WfwlUDiVoJ7KIlwvDO2sbMf8Rx2FyAJspCFpW+  firebase-app-compat.js
-21v915MbBJXjuMh0+4nYvw+WLqU48fbSPRr3k8ytnHORmSf1ahtw2WT8T16+W1gE  firebase-firestore-compat.js
-ELVIIWo8QSftyoD2T3lqiY1JSuXg4NI1YG3+NYdo9O/bck3jPWkYWBXqR8pxZyBx  firebase-auth-compat.js
-lfS14z2PolSBYis4Tx7zMRB/NugsgdYGUnMKV5FSOJIWlV1V+vgZkkP4NZQSzV+J  firebase-functions-compat.js
+8WcL0hK0N84UVf0YLFUa6MFs0AtUXxG9zG0SeN9w6xzRuy4FA6d99J2yb2FgPsSr  firebase-app-compat.js
+TydTQ0fRx2OuxrEyehZwyVhYJlttF+lMr8k4rGPYkNKd2uDdgJGWY3Ivj8l3+olQ  firebase-firestore-compat.js
+j15RpaX5JkCp1aWvYflWx0p6biz55qp/+xK8gBb/U0gx81MbcCHcUvDmRiNmIwfy  firebase-auth-compat.js
+tq1GBmsgGfTiTw2IS4d+Flszkec4QODtku+yc2XiS+SRn7mGZ9Gq0bBf5jISBu17  firebase-functions-compat.js
 6S5lHGSLKudgFCvGbK7JfJiR32TWZ23NmMiyWRBnUexb5en0sh1ErfBht3UHFTkO  html2pdf.bundle.min.js
 e5x4/2z2bkOVZxaoBuIzGqxgZk7SyYh4DdaxtSHYKSTNxZjVntfz4YAi2AXfx+2D  inter/inter.css
 tqh0FAOjwwo8QcrfmptsbU/OH9394dupGj2d2zJQ7lFJdE5ouzRr13+2JlwV7vrE  inter/inter-latin-400-normal.woff2

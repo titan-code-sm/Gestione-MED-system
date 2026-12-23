@@ -50,6 +50,26 @@ const PROVE = [
   { nome: 'Controllo di plausibilità: peso 640 kg segnalato', fonte: 'valutazione critica M1',
     codice: `const p=DB.pazienti[0]; openPaziente(p.id); startEditor('gyno'); await new Promise(r=>setTimeout(r,600)); document.getElementById('gd-peso').value='640'; const x=controllaPlausibilitaVisita(); closeModal('editor-overlay'); return x.length>0 ? 'segnalato' : 'non segnalato';`,
     atteso: 'segnalato' },
+
+  // Funzioni sensibili (non calcoli): sicurezza dei dati e dell'archivio.
+  { nome: 'Backup cifrato: si riapre con la password giusta (600.000 iterazioni)', fonte: 'valutazione critica M5',
+    codice: `const {key,saltB64}=await gsDeriveKey('password-di-prova-1'); const c=await gsEncryptJSON({a:1},key,saltB64); const d=await gsDecryptJSON(c,'password-di-prova-1'); return c.it+' '+d.a;`,
+    atteso: '600000 1' },
+  { nome: 'Backup cifrato: la password sbagliata non lo apre', fonte: 'AES-GCM',
+    codice: `const {key,saltB64}=await gsDeriveKey('password-di-prova-1'); const c=await gsEncryptJSON({a:1},key,saltB64); try{ await gsDecryptJSON(c,'password-sbagliata'); return 'aperto'; }catch(e){ return 'rifiutato'; }`,
+    atteso: 'rifiutato' },
+  { nome: 'Backup vecchi (150.000 iterazioni) ancora apribili', fonte: 'compatibilità con le versioni fino alla 1.9.7',
+    codice: `const {key,saltB64}=await gsDeriveKey('vecchia-pw',null,150000); const c=await gsEncryptJSON({a:2},key,saltB64,150000); delete c.it; c.alg='AES-GCM-256/PBKDF2'; return (await gsDecryptJSON(c,'vecchia-pw')).a;`,
+    atteso: '2' },
+  { nome: 'Sola lettura: le modifiche all\'archivio sono bloccate', fonte: 'valutazione critica A4',
+    codice: `const n=DB.pazienti.length; impostaSolaLettura('Licenza scaduta.'); const bloccato=bloccoSolaLettura(); impostaSolaLettura(null); return bloccato+' '+(DB.pazienti.length===n);`,
+    atteso: 'true true' },
+  { nome: 'Nomi con caratteri speciali mostrati come testo', fonte: 'valutazione critica B8',
+    codice: `return _escHtml('<img src=x onerror=1> "D' + String.fromCharCode(39) + 'Angelo" & C');`,
+    atteso: '&lt;img src=x onerror=1&gt; &quot;D&#39;Angelo&quot; &amp; C' },
+  { nome: 'Visita annullata: non conta più come ultima visita', fonte: 'valutazione critica M3',
+    codice: `return dataUltimaVisita({visite:[{data:'2026-11-25',annullata:{quando:'x',motivo:'y'}},{data:'2024-03-10'}]});`,
+    atteso: '2024-03-10' },
 ];
 
 const browser = await chromium.launch();
