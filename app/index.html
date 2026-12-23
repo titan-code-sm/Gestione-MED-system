@@ -9437,6 +9437,53 @@ document.addEventListener('click',e=>{
 // appuntamenti (es. date di nascita nel futuro, numeri di telefono malformati).
 // Non blocca mai il salvataggio per forza: avvisa e chiede conferma, perché
 // un dato insolito ma reale (es. un numero estero) non deve mai impedire di lavorare.
+// ── Controllo di plausibilità dei valori clinici al salvataggio della visita ──
+// Non blocca: elenca i valori fuori da ogni intervallo credibile (es. 640 kg
+// al posto di 64,0) e chiede conferma, come già fa l'anagrafica. Gli
+// intervalli sono volutamente larghi: servono a scovare errori di battitura,
+// non a giudicare valori clinici.
+const GS_PLAUSIBILITA=[
+  {ids:['gd-peso','ob-peso','ob-peso-pregrav','gn-peso','pr-peso'], nome:'Peso', min:30, max:250, um:'kg'},
+  {ids:['pd-peso'], nome:'Peso', min:1.5, max:150, um:'kg'},
+  {ids:['gd-altezza','ob-altezza','gn-altezza','pr-altezza'], nome:'Altezza', min:120, max:220, um:'cm'},
+  {ids:['pd-altezza'], nome:'Altezza', min:40, max:200, um:'cm'},
+  {ids:['gn-fc'], nome:'Frequenza cardiaca', min:25, max:250, um:'bpm'},
+  {ids:['gn-temp'], nome:'Temperatura', min:33, max:43, um:'°C'},
+  {ids:['gn-sat'], nome:'Saturazione', min:50, max:100, um:'%'},
+  {ids:['ob-bio-bpd','ec-bpd'], nome:'DBP', min:10, max:110, um:'mm'},
+  {ids:['ob-bio-hc','ec-hc'], nome:'CC', min:40, max:400, um:'mm'},
+  {ids:['ob-bio-ac','ec-ac'], nome:'CA', min:30, max:450, um:'mm'},
+  {ids:['ob-bio-fl','ec-fl'], nome:'LF', min:5, max:85, um:'mm'},
+  {ids:['ob-bio-crl','ec-crl'], nome:'CRL', min:1, max:95, um:'mm'},
+  {ids:['ob-bio-peso','ec-efw'], nome:'Peso fetale stimato', min:50, max:6500, um:'g'}
+];
+const GS_PRESSIONE_IDS=['gd-pa','ob-pressione','gn-pa','pd-pa','pr-pa'];
+function _numeroCampo(el){
+  const t=String(el.value||'').trim().replace(',', '.');
+  if(!t) return null;
+  const n=parseFloat(t);
+  return isNaN(n) ? null : n;
+}
+function controllaPlausibilitaVisita(){
+  const problemi=[];
+  GS_PLAUSIBILITA.forEach(r=>r.ids.forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el || !el.closest('#editor-overlay')) return;
+    const n=_numeroCampo(el);
+    if(n===null) return;
+    if(n<r.min || n>r.max) problemi.push(`${r.nome}: ${String(el.value).trim()} ${r.um} (atteso tra ${String(r.min).replace('.',',')} e ${r.max} ${r.um})`);
+  }));
+  GS_PRESSIONE_IDS.forEach(id=>{
+    const el=document.getElementById(id);
+    const t=el && String(el.value||'').trim();
+    if(!t) return;
+    const m=t.match(/^(\d{2,3})\s*\/\s*(\d{2,3})$/);
+    if(!m){ problemi.push(`Pressione: «${t}» non è nel formato massima/minima (es. 120/80)`); return; }
+    const sis=+m[1], dia=+m[2];
+    if(sis<60||sis>260||dia<30||dia>160||dia>=sis) problemi.push(`Pressione: ${t} mmHg non sembra corretta`);
+  });
+  return problemi;
+}
 function validaAnagrafica({nascita, tel}){
   const problemi=[];
 
@@ -11720,6 +11767,8 @@ function salvaVisita(){
   const pid=_editorPazId!=null ? _editorPazId : curPaz;
   const p=DB.pazienti.find(x=>x.id===pid);
   if(!p){ if(typeof gsToast==='function') gsToast('Paziente della visita non trovata: visita non salvata','gs-error'); return; }
+  const problemiValori=controllaPlausibilitaVisita();
+  if(problemiValori.length && !confirm('⚠️ Alcuni valori sembrano errori di battitura:\n\n'+problemiValori.map(x=>'• '+x).join('\n')+'\n\nOK per salvare comunque, Annulla per correggerli.')) return;
   if(curPaz!==pid) openPaziente(pid);
   const esistente=curVisita?p.visite.find(x=>x.id===curVisita):null;
   const v={
