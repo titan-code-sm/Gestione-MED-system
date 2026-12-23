@@ -1071,7 +1071,7 @@ nav button.active::before{content:none;}
 /* Pulsanti */
 .btn{min-height:38px;border-radius:var(--radius-sm);transition:background .15s,border-color .15s,box-shadow .15s,transform .1s,filter .15s;}
 .btn:active{transform:scale(.98);}
-.btn:focus-visible,nav button:focus-visible,.paz-tab:focus-visible,.editor-nav-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.btn:focus-visible,nav button:focus-visible,.paz-tab:focus-visible,.editor-nav-btn:focus-visible,[role=button]:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .btn-sm{min-height:32px;}
 .btn-icon{min-height:34px;}
 .btn-primary,.btn-green{background:var(--primary);color:var(--on-primary);box-shadow:none;}
@@ -17471,6 +17471,45 @@ function avvia(){
   new MutationObserver(ms=>{ for(const m of ms){ if(m.type==='characterData'){ if(m.target.parentElement) disegna(m.target.parentElement); } else m.addedNodes.forEach(x=>{ if(x.nodeType===1) disegna(x); else if(x.nodeType===3 && x.parentElement) disegna(x.parentElement); }); } }).observe(document.body,{childList:true,subtree:true,characterData:true});
 }
 if(document.body) avvia(); else document.addEventListener('DOMContentLoaded',avvia);
+})();
+</script>
+<script>
+// ── Accessibilità di base, applicata a tutta l'app (anche alle parti disegnate
+// dopo, come elenchi e finestre) ──
+//  - ogni etichetta «form-label» viene collegata al suo campo (lettori di
+//    schermo, clic sull'etichetta che porta nel campo);
+//  - gli elementi cliccabili che non sono pulsanti (righe dell'elenco pazienti,
+//    giorni del calendario, voci delle liste) si raggiungono con il tasto Tab
+//    e si attivano con Invio o Spazio;
+//  - i pulsanti con la sola icona ricevono come nome il loro suggerimento.
+(function(){
+  'use strict';
+  const NATIVI=/^(BUTTON|A|INPUT|SELECT|TEXTAREA|LABEL|OPTION|SUMMARY|DETAILS)$/;
+  function sistema(radice){
+    radice.querySelectorAll('label.form-label:not([for])').forEach(l=>{
+      const g=l.closest('.form-group')||l.parentElement; if(!g) return;
+      const campo=g.querySelector('input[id]:not([type=hidden]),select[id],textarea[id]');
+      if(campo) l.htmlFor=campo.id;
+    });
+    radice.querySelectorAll('[onclick]:not([tabindex])').forEach(el=>{
+      if(NATIVI.test(el.tagName) || el.closest('button,a')) return;
+      el.tabIndex=0;
+      if(!el.hasAttribute('role')) el.setAttribute('role','button');
+    });
+    radice.querySelectorAll('button:not([aria-label])').forEach(b=>{
+      if(!b.textContent.trim() && b.title) b.setAttribute('aria-label', b.title);
+    });
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Enter' && e.key!==' ') return;
+    const el=e.target;
+    if(!el || !el.getAttribute || el.getAttribute('role')!=='button' || NATIVI.test(el.tagName)) return;
+    e.preventDefault(); el.click();
+  });
+  let attesa=null;
+  const osserva=new MutationObserver(()=>{ if(attesa) return; attesa=setTimeout(()=>{ attesa=null; sistema(document.body); }, 300); });
+  function avvia(){ sistema(document.body); osserva.observe(document.body,{childList:true,subtree:true}); }
+  if(document.body) avvia(); else document.addEventListener('DOMContentLoaded',avvia);
 })();
 </script>
 </body>
