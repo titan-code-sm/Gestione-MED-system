@@ -7748,9 +7748,27 @@ function controllaBackupAutomatico(){
   setTimeout(async()=>{
     if(!_bkaScaduto()) return;
     const ok=await eseguiBackupAutomatico(false);
-    if(!ok && (!_bkaLeggi('cartella') || !(await _bkaPassword())) && (DB.pazienti||[]).length && typeof gsToast==='function')
-      gsToast('💾 Attiva il backup automatico in Archiviazione: è la tua copia di sicurezza','gs-info');
+    if(!ok && (!_bkaLeggi('cartella') || !(await _bkaPassword()))) chiediAttivazioneBackup();
   }, 6000);
+}
+// Finché il backup automatico non è impostato, all'avvio (una volta al giorno)
+// lo chiede in una finestra con il pulsante per farlo subito: senza, l'unica
+// copia delle cartelle è sul disco di questo dispositivo.
+function chiediAttivazioneBackup(){
+  const chiave='gs_bka_chiesto_'+(gsCurrentUser?gsCurrentUser.uid:'anon');
+  try{ if(localStorage.getItem(chiave)===gsOggi()) return; localStorage.setItem(chiave, gsOggi()); }catch(e){}
+  if(document.getElementById('modal-attiva-backup')) return;
+  const ov=document.createElement('div'); ov.className='overlay show'; ov.id='modal-attiva-backup';
+  ov.innerHTML=`<div class="modal-sm" style="width:480px" role="dialog" aria-modal="true" aria-labelledby="ab-tit">
+    <h3 id="ab-tit">💾 Il backup automatico non è attivo</h3>
+    <p style="color:var(--label3);font-size:.9rem;margin:8px 0 16px;line-height:1.5">Le cartelle delle pazienti sono solo su questo dispositivo: se si guasta o viene perso, si perdono anche loro. Scegli una cartella (meglio una chiavetta o un disco in rete) e una password: da lì in poi il programma fa una copia cifrata da solo, ogni giorno.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn btn-ghost" id="ab-dopo">Ricordamelo domani</button>
+      <button class="btn btn-primary" id="ab-ora">Attivalo adesso</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#ab-dopo').onclick=()=>ov.remove();
+  ov.querySelector('#ab-ora').onclick=()=>{ ov.remove(); naviga('backup'); };
 }
 setInterval(()=>{ if(window.__TAURI__ && gsCurrentUser && gsDbStorageKey && !_gsBloccato && _bkaScaduto()) eseguiBackupAutomatico(false); }, 60*60*1000);
 
