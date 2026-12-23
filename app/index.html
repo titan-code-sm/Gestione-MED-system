@@ -1467,6 +1467,14 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
   <button id="demo-banner-scarica" class="btn btn-primary btn-sm" style="display:none" onclick="apriScaricaProgramma()">⬇ Scarica il programma</button>
 </div>
 
+<!-- Banner sola lettura: abbonamento scaduto o account sospeso. Le cartelle
+     restano consultabili, stampabili ed esportabili, ma non modificabili. -->
+<div id="sola-lettura-banner" class="gs-avviso gs-avviso-rosso" role="status" style="display:none;padding:10px 16px;margin-bottom:18px;font-weight:500;font-size:0.85rem;align-items:center;gap:10px;flex-wrap:wrap;">
+  <span style="font-size:1.1rem;" aria-hidden="true">🔒</span>
+  <span id="sola-lettura-testo" style="flex:1;min-width:220px"></span>
+  <button class="btn btn-primary btn-sm" onclick="backupData()">⬇ Esporta un backup</button>
+</div>
+
 <!-- DASHBOARD -->
 <div id="sec-home" class="section active">
   <div class="page-header">
@@ -1589,7 +1597,7 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
   </div>
   <div class="card">
     <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap">
-      <input type="text" id="search-bar" onkeyup="renderPazienti()" placeholder="🔍  Cerca per nome, cognome, diagnosi, note..." style="flex:1;min-width:200px;margin-bottom:0;">
+      <input type="text" id="search-bar" oninput="renderPazientiRitardato()" placeholder="🔍  Cerca per nome, cognome, diagnosi, note..." style="flex:1;min-width:200px;margin-bottom:0;">
       <button class="btn btn-ghost" id="filtro-gravidanze-btn" data-modelli="gineco" onclick="toggleFiltroGravidanze()">🤰 Solo gravidanze attive</button>
     </div>
     <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
@@ -8036,7 +8044,7 @@ function _controllaLicenza(d, user){
     const oggi=gsOggi();
     const dataIt=new Date(d.scadenza+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
     const cosa = d.piano==='prova' ? 'Il periodo di prova' : 'L\'abbonamento';
-    if(d.scadenza < oggi) return {blocco:`${cosa} è scaduto il ${dataIt}. Per continuare a usare MED System contatta l'amministratore. I tuoi dati restano su questo PC.`};
+    if(d.scadenza < oggi) return {solaLettura:true, blocco:`${cosa} è scaduto il ${dataIt}. Per rinnovarlo contatta l'amministratore.`};
     const giorni=Math.round((new Date(d.scadenza)-new Date(oggi))/86400000);
     if(giorni<=10) return {avviso:`⏳ ${cosa} scade il ${dataIt} (tra ${giorni} giorn${giorni===1?'o':'i'}). Contatta l'amministratore per rinnovarlo.`};
   }
@@ -8233,17 +8241,15 @@ async function handleUserProfile(user){
     return {ok:false, mustChange:false};
   }else{
     const data = snap.data();
-    if(data.attivo === false){
-      gsSuspensionMsg = 'Questo account è stato sospeso. Contatta l\'amministratore.';
-      await gsAuth.signOut();
-      return {ok:false, mustChange:false};
-    }
     const licenza = _controllaLicenza(data, user);
-    if(licenza.blocco){
+    if(licenza.blocco && !licenza.solaLettura){
+      // Account abilitato a un'altra specialità: qui non ha cartelle da consultare.
       gsSuspensionMsg = licenza.blocco;
       await gsAuth.signOut();
       return {ok:false, mustChange:false};
     }
+    // Account sospeso o abbonamento scaduto: si entra in sola lettura.
+    impostaSolaLettura(data.attivo === false ? 'Questo account è sospeso. Contatta l\'amministratore per riattivarlo.' : (licenza.blocco || null));
     if(licenza.avviso) setTimeout(()=>{ if(typeof gsToast==='function') gsToast(licenza.avviso,'gs-info'); }, 4000);
     mustChange = data.mustChangePassword === true;
     nome = data.nome || nome;
@@ -8279,9 +8285,14 @@ async function handleUserProfile(user){
   gsUnsubUtente = ref.onSnapshot(docSnap=>{
     if(!docSnap.exists || !gsCurrentUser) return;
     const d = docSnap.data();
+    // Sospensione, scadenza o rinnovo mentre l'app è aperta: si passa subito
+    // in sola lettura (o se ne esce) senza chiudere le cartelle.
+    const lic=_controllaLicenza(d, gsCurrentUser);
+    const prima=gsSolaLettura;
+    impostaSolaLettura(d.attivo === false ? 'Questo account è sospeso. Contatta l\'amministratore per riattivarlo.' : (lic.solaLettura ? lic.blocco : null));
+    if(prima!==gsSolaLettura && typeof gsToast==='function') gsToast(gsSolaLettura ? '🔒 '+gsSolaLettura : '✅ Account di nuovo attivo: puoi modificare le cartelle','gs-info');
     if(d.attivo === false){
-      gsSuspensionMsg = 'Il tuo accesso è stato sospeso dall\'amministratore.';
-      gsAuth.signOut();
+      applicaAbbonamento(d, gsCurrentUser);
     }else{
       _applicaPreferenzeProfilo(d, gsCurrentUser.uid);
       applicaAbbonamento(d, gsCurrentUser);
@@ -8566,6 +8577,7 @@ function _scriviArchivioOra(){
 }
 function salvaDB(){
   if(!gsDbStorageKey) return; // nessun utente loggato: non scrivere/mescolare nulla
+  if(gsSolaLettura){ bloccoSolaLettura(); return; } // ultima difesa: in sola lettura non si scrive l'archivio
   clearTimeout(_salvaDbTimer);
   _salvaDbTimer=setTimeout(_scriviArchivioOra,250);
   if(typeof scheduleAutoSaveFile==='function') scheduleAutoSaveFile();
@@ -8838,6 +8850,32 @@ async function verificaPasswordScarica(){
 function mostraBannerDemo(mostra){
   const b = document.getElementById('demo-banner');
   if(b) b.style.display = mostra ? 'flex' : 'none';
+}
+
+// ── Modalità sola lettura ──
+// Con l'abbonamento scaduto o l'account sospeso il medico resta titolare delle
+// cartelle: deve poterle sempre aprire, stampare ed esportare (anche per
+// rispondere a una paziente che le chiede). Non può però creare o modificare
+// nulla. Prima l'app usciva dall'account e le cartelle, cifrate su questo PC,
+// restavano illeggibili.
+let gsSolaLettura=null; // null = normale, altrimenti il motivo (testo)
+function impostaSolaLettura(motivo){
+  gsSolaLettura = motivo || null;
+  document.body.classList.toggle('sola-lettura', !!gsSolaLettura);
+  const b=document.getElementById('sola-lettura-banner');
+  if(b){
+    b.style.display = gsSolaLettura ? 'flex' : 'none';
+    const t=document.getElementById('sola-lettura-testo');
+    if(t) t.textContent = gsSolaLettura ? gsSolaLettura+' Puoi consultare, stampare ed esportare le cartelle, ma non modificarle.' : '';
+  }
+}
+// Da chiamare all'inizio di ogni azione che modifica l'archivio: in sola
+// lettura avvisa e restituisce true (l'azione va interrotta).
+function bloccoSolaLettura(){
+  if(!gsSolaLettura) return false;
+  if(typeof gsToast==='function') gsToast('🔒 Sola lettura: '+gsSolaLettura,'gs-error');
+  else alert('Sola lettura: '+gsSolaLettura);
+  return true;
 }
 
 // ═══════════════════════════════════════════════════
@@ -9403,6 +9441,7 @@ function confermaSalvaConProblemi(problemi){
 }
 
 function creaPaziente(){
+  if(bloccoSolaLettura()) return;
   const n=document.getElementById('n-nome').value.trim(), c=document.getElementById('n-cognome').value.trim();
   if(!n||!c){alert('Nome e cognome obbligatori.');return;}
   const nascita=document.getElementById('n-nascita').value, tel=document.getElementById('n-tel').value;
@@ -9493,6 +9532,7 @@ function chiediEsitoGravidanza(){
   });
 }
 async function chiudiGravidanzaManualmente(pazId){
+  if(bloccoSolaLettura()) return;
   const p=DB.pazienti.find(x=>x.id===pazId);
   if(!p)return;
   const grav=gravidanzaAttiva(p);
@@ -9528,16 +9568,33 @@ function testoRicercabileVisita(v){
   return [d.diagnosi, d.conclusioni, d.terapia, d.motivo, d.note, d['note-eco'], d['counselling-txt']].filter(Boolean).join(' ');
 }
 
+// Data della visita più recente (non dell'ultima inserita: le visite arretrate
+// sono permesse e finiscono in coda all'elenco).
+function dataUltimaVisita(p){
+  let max='';
+  (p.visite||[]).forEach(v=>{ if(v.data && !v.annullata && String(v.data)>max) max=String(v.data); });
+  return max;
+}
+// Ricerca nell'elenco pazienti con un breve ritardo: con archivi grandi
+// ridisegnare l'elenco a ogni tasto premuto rallentava la digitazione.
+let _ricercaPazTimer=null;
+function renderPazientiRitardato(){
+  clearTimeout(_ricercaPazTimer);
+  _ricercaPazTimer=setTimeout(renderPazienti, 180);
+}
 function renderPazienti(){
-  const q=document.getElementById('search-bar').value.toLowerCase();
-  const tb=document.getElementById('pazienti-tbody'); tb.innerHTML='';
+  clearTimeout(_ricercaPazTimer);
+  const q=document.getElementById('search-bar').value.toLowerCase().trim();
+  const tb=document.getElementById('pazienti-tbody');
   const thead=document.querySelector('#sec-archivio table thead tr');
+  const E=_escHtml;
 
   // La ricerca controlla nome/cognome, le note della paziente e diagnosi/
   // terapia/conclusioni di tutte le sue visite (non solo il nome).
   let filtered=DB.pazienti.filter(p=>{
     if(!q) return true;
-    if((p.nome+' '+p.cognome).toLowerCase().includes(q)) return true;
+    if(((p.nome||'')+' '+(p.cognome||'')).toLowerCase().includes(q)) return true;
+    if(((p.cognome||'')+' '+(p.nome||'')).toLowerCase().includes(q)) return true;
     if((p.note||'').toLowerCase().includes(q)) return true;
     return (p.visite||[]).some(v=>testoRicercabileVisita(v).toLowerCase().includes(q));
   });
@@ -9566,9 +9623,9 @@ function renderPazienti(){
   if(inattivaSel){
     const soglia=parseInt(inattivaSel,10);
     filtered=filtered.filter(p=>{
-      if(!p.visite||!p.visite.length)return true; // mai visitata: sempre "da richiamare"
-      const ultima=p.visite.reduce((max,v)=>new Date(v.data)>new Date(max.data)?v:max);
-      return (new Date()-new Date(ultima.data))/86400000 > soglia;
+      const ultima=dataUltimaVisita(p);
+      if(!ultima)return true; // mai visitata: sempre "da richiamare"
+      return (new Date()-new Date(ultima))/86400000 > soglia;
     });
   }
   const promSel=document.getElementById('filtro-promemoria')?.value;
@@ -9577,6 +9634,10 @@ function renderPazienti(){
     filtered=filtered.filter(p=>(p.alerts||[]).some(a=>new Date(a.data)<oggi));
   }
 
+  // La tabella si costruisce come un unico testo e si inserisce una volta sola:
+  // aggiungere una riga alla volta con innerHTML+= ricostruiva tutta la tabella
+  // a ogni paziente (11 secondi con 900 pazienti).
+  const righe=[];
   if(filtroGravidanzeAttive){
     filtered=filtered.map(p=>({p,grav:gravidanzaAttiva(p)})).filter(x=>x.grav);
     filtered.sort((a,b)=>{
@@ -9584,38 +9645,42 @@ function renderPazienti(){
       if(!b.grav.dpp) return -1;
       return new Date(a.grav.dpp)-new Date(b.grav.dpp);
     });
-    thead.innerHTML='<th>Paziente</th><th>Data Nascita</th><th>Telefono</th><th>Data Presunta Parto</th><th>Ultimo Controllo</th>';
+    thead.innerHTML='<th>Paziente</th><th>Data di nascita</th><th>Telefono</th><th>Data presunta del parto</th><th>Ultimo controllo</th>';
     document.getElementById('pazienti-count').textContent=`${filtered.length} gravidanze attive`;
     if(!filtered.length){tb.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--label4);padding:40px;">Nessuna gravidanza attiva al momento</td></tr>';return;}
     filtered.forEach(({p,grav})=>{
       const eta=p.nascita?gsEtaAnni(p.nascita)+'a':'–';
-      tb.innerHTML+=`<tr onclick="openPaziente(${p.id})">
-        <td class="td-name">${p.cognome} ${p.nome}</td>
+      righe.push(`<tr onclick="openPaziente(${Number(p.id)})">
+        <td class="td-name">${E(p.cognome)} ${E(p.nome)}</td>
         <td>${p.nascita?new Date(p.nascita).toLocaleDateString('it-IT'):'–'} <span style="color:var(--label4);font-size:0.8rem;">(${eta})</span></td>
-        <td>${p.tel||'–'}</td>
+        <td>${E(p.tel||'–')}</td>
         <td>${grav.dpp?new Date(grav.dpp).toLocaleDateString('it-IT'):'<span style="color:var(--label4)">non indicata</span>'}</td>
         <td>${new Date(grav.ultimaVisita).toLocaleDateString('it-IT')}</td>
-      </tr>`;
+      </tr>`);
     });
+    tb.innerHTML=righe.join('');
     return;
   }
 
-  thead.innerHTML='<th>Paziente</th><th>Data Nascita</th><th>Telefono</th><th>Ultima Visita</th><th>Visite</th>';
-  filtered.sort((a,b)=>(a.cognome||'').localeCompare(b.cognome||''));
+  thead.innerHTML='<th>Paziente</th><th>Data di nascita</th><th>Telefono</th><th>Ultima visita</th><th>Visite</th>';
+  filtered.sort((a,b)=>(a.cognome||'').localeCompare(b.cognome||'')||(a.nome||'').localeCompare(b.nome||''));
   const catLbl={gyno:' · ginecologiche',ped:' · ginecologiche pediatriche',ob:' · ostetriche',eco:' · ecografie'}[filtroCategoriaPaz]||'';
   document.getElementById('pazienti-count').textContent=`${filtered.length} pazienti${catLbl}`;
   if(!filtered.length){tb.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--label4);padding:40px;">Nessun paziente trovato</td></tr>';return;}
   filtered.forEach(p=>{
-    const last=p.visite?.length?new Date(p.visite[p.visite.length-1].data).toLocaleDateString('it-IT'):'-';
+    const ult=dataUltimaVisita(p);
+    const last=ult?new Date(ult).toLocaleDateString('it-IT'):'-';
+    const nVis=(p.visite||[]).filter(v=>!v.annullata).length;
     const eta=p.nascita?gsEtaAnni(p.nascita)+'a':'–';
-    tb.innerHTML+=`<tr onclick="openPaziente(${p.id})">
-      <td class="td-name">${indicatoriPaziente(p)}${p.cognome} ${p.nome}</td>
+    righe.push(`<tr onclick="openPaziente(${Number(p.id)})">
+      <td class="td-name">${indicatoriPaziente(p)}${E(p.cognome)} ${E(p.nome)}</td>
       <td>${p.nascita?new Date(p.nascita).toLocaleDateString('it-IT'):'–'} <span style="color:var(--label4);font-size:0.8rem;">(${eta})</span></td>
-      <td>${p.tel||'–'}</td>
+      <td>${E(p.tel||'–')}</td>
       <td>${last}</td>
-      <td><span class="badge badge-blue">${p.visite?.length||0} visite</span></td>
-    </tr>`;
+      <td><span class="badge badge-blue">${nVis} visit${nVis===1?'a':'e'}</span></td>
+    </tr>`);
   });
+  tb.innerHTML=righe.join('');
 }
 
 // Indicatori visivi rapidi per l'elenco pazienti: pallino colorato per il
@@ -10054,6 +10119,7 @@ function toggleEdit(){
 }
 
 function updateAnagrafica(){
+  if(bloccoSolaLettura()) return;
   const p=DB.pazienti.find(x=>x.id===curPaz);
   const nascita=document.getElementById('e-nascita').value, tel=document.getElementById('e-tel').value;
   const problemi=validaAnagrafica({nascita, tel});
@@ -10070,6 +10136,7 @@ function updateAnagrafica(){
 }
 
 function salvaNote(){
+  if(bloccoSolaLettura()) return;
   if(curPaz){DB.pazienti.find(x=>x.id===curPaz).note=document.getElementById('p-note').value;salvaDB();}
 }
 
@@ -10077,6 +10144,7 @@ function salvaNote(){
 // altrimenti il cognome della paziente scritto per intero. Nessuna password
 // comune a tutte le installazioni.
 async function eliminaPaziente(){
+  if(bloccoSolaLettura()) return;
   const p=DB.pazienti.find(x=>x.id===curPaz);
   if(!p)return;
   if(!confirm(`Eliminare definitivamente ${p.cognome} ${p.nome}?\n\nQuesta operazione cancellerà anche tutte le visite e i promemoria associati. È irreversibile.`))return;
@@ -10662,6 +10730,7 @@ function confermaFarmaciSelezionatiVisita(ancheStampa){
 //  DIARIO PERSONALE — note libere, salvate solo in locale
 // ═══════════════════════════════════════════════════
 function salvaDiarioPersonale(){
+  if(bloccoSolaLettura()) return;
   const testo=document.getElementById('diario-personale').value;
   localStorage.setItem('gyno_diario_personale', testo);
   const stato=document.getElementById('diario-stato');
@@ -10724,6 +10793,7 @@ function calcolaUtilEFW(){
 //  ALERTS
 // ═══════════════════════════════════════════════════
 function addAlert(){
+  if(bloccoSolaLettura()) return;
   const d=document.getElementById('alert-date').value, t=document.getElementById('alert-text').value.trim();
   if(d&&t&&curPaz){
     DB.pazienti.find(x=>x.id===curPaz).alerts.push({id:Date.now(),data:d,testo:t});
@@ -10748,7 +10818,7 @@ function renderAlertsPaz(p){
   if(badge) badge.textContent=(p.alerts||[]).length||'';
 }
 
-function delAlert(id){const p=DB.pazienti.find(x=>x.id===curPaz);p.alerts=p.alerts.filter(a=>a.id!==id);salvaDB();renderAlertsPaz(p);}
+function delAlert(id){if(bloccoSolaLettura())return;const p=DB.pazienti.find(x=>x.id===curPaz);p.alerts=p.alerts.filter(a=>a.id!==id);salvaDB();renderAlertsPaz(p);}
 
 // ═══════════════════════════════════════════════════
 //  EDITOR REFERTO
@@ -10875,6 +10945,7 @@ function creaNuovaGravidanza(p, dataInizio){
 // vecchie senza creataIl seguono la regola di prima (data della visita).
 function visitaModificabile(v){ return !!v && (v.creataIl||v.data)===gsOggi(); }
 function startEditor(tipo, vid=null, gravidanzaScelta){
+  if(bloccoSolaLettura()) return;
   // Nuova visita ostetrica/eco: si sceglie la gravidanza PRIMA di aprire la
   // finestra (se serve chiederlo, con due pulsanti chiari).
   if(!vid && (tipo==='ob'||tipo==='eco') && gravidanzaScelta===undefined){
@@ -11231,6 +11302,7 @@ const SCREENING_TIPI=[
   {key:'mammo', label:'Mammografia', intervalloGiorni:2*365}
 ];
 function salvaScreeningData(campo,valore){
+  if(bloccoSolaLettura()) return;
   const p=DB.pazienti.find(x=>x.id===curPaz);
   if(!p)return;
   if(!p.screening)p.screening={};
@@ -11371,6 +11443,7 @@ function gsApriBlob(blob){
   setTimeout(()=>URL.revokeObjectURL(url), 60000);
 }
 async function caricaAllegato(){
+  if(bloccoSolaLettura()) return;
   const fileInput=document.getElementById('alg-file');
   const file=fileInput.files[0];
   if(!file){ if(typeof gsToast==='function') gsToast('Scegli prima un file','gs-error'); return; }
@@ -11434,6 +11507,7 @@ async function apriAllegato(id){
   }
 }
 async function eliminaAllegato(id,pazId){
+  if(bloccoSolaLettura()) return;
   if(!confirm('Eliminare questo allegato? L\'operazione non è reversibile.'))return;
   try{
     await GS_STORAGE.allegati.elimina(id);
@@ -11447,6 +11521,7 @@ async function eliminaAllegato(id,pazId){
 // archivio degli allegati di Referti Esterni (categoria:'consenso' li
 // tiene distinti), così restano anch'essi solo su questo dispositivo.
 async function caricaConsensoCartaceo(){
+  if(bloccoSolaLettura()) return;
   const fileInput=document.getElementById('cc-file');
   const file=fileInput.files[0];
   if(!file){ if(typeof gsToast==='function') gsToast('Scegli prima un file PDF','gs-error'); return; }
@@ -11483,6 +11558,7 @@ async function leggiConsensiCartacei(pazId){
   }catch(e){ console.warn('Lettura consensi cartacei:',e); return []; }
 }
 async function eliminaConsensoCartaceo(id){
+  if(bloccoSolaLettura()) return;
   if(!confirm('Eliminare questo consenso caricato? L\'operazione non è reversibile.'))return;
   try{
     await GS_STORAGE.allegati.elimina(id);
@@ -11530,6 +11606,7 @@ function creaPromemoriaDaProssimoControllo(p, v, testoProssimo){
 
 
 function salvaVisita(){
+  if(bloccoSolaLettura()) return;
   // Doppio clic su «Salva Referto»: la finestra si sta già chiudendo, la
   // visita è già salvata (altrimenti ne nascerebbe una copia).
   if(document.getElementById('editor-overlay').classList.contains('closing')) return;
@@ -11843,6 +11920,7 @@ function apriNuovaPrenotazioneGS(pazIdPreselezionato){
 // Apre "Nuova Prenotazione" dalla cartella paziente (indice laterale, sotto le schede),
 // con la paziente già selezionata — per fissare un controllo/nuova visita.
 function apriAppuntamentoDaCartella(){
+  if(bloccoSolaLettura()) return;
   if(!curPaz){ if(typeof gsToast==='function')gsToast('Apri prima una paziente','gs-error'); return; }
   apriNuovaPrenotazioneGS(curPaz);
 }
@@ -11887,6 +11965,7 @@ function clearNpPaz(){
 }
 
 function salvaPrenotazioneGS(){
+  if(bloccoSolaLettura()) return;
   const data=document.getElementById('np-data').value;
   const ora=document.getElementById('np-ora').value;
   const tipo=document.getElementById('np-tipo').value;
@@ -11923,6 +12002,7 @@ function salvaPrenotazioneGS(){
 // visita, durata e note, o di eliminare l'appuntamento.
 let _maApptId=null, _maPazLocaleId=null;
 function apriModificaAppuntamento(apptId){
+  if(bloccoSolaLettura()) return;
   const a=GS_APPTS.find(x=>x.id===apptId);
   if(!a){ if(typeof gsToast==='function')gsToast('Appuntamento non trovato','gs-error'); return; }
   _maApptId=apptId;
@@ -11937,6 +12017,7 @@ function apriModificaAppuntamento(apptId){
   document.getElementById('m-modifica-appuntamento').classList.add('show');
 }
 function salvaModificaAppuntamento(){
+  if(bloccoSolaLettura()) return;
   if(!_maApptId) return;
   const a=(DB.appuntamenti||[]).find(x=>x.id===_maApptId);
   if(!a){ if(typeof gsToast==='function')gsToast('Appuntamento non trovato','gs-error'); return; }
@@ -11955,6 +12036,7 @@ function salvaModificaAppuntamento(){
   if(typeof gsToast==='function')gsToast('✅ Appuntamento aggiornato','gs-success');
 }
 function eliminaAppuntamentoGS(){
+  if(bloccoSolaLettura()) return;
   if(!_maApptId) return;
   if(!confirm('Eliminare definitivamente questo appuntamento? L\'azione non è reversibile.')) return;
   DB.appuntamenti=(DB.appuntamenti||[]).filter(x=>x.id!==_maApptId);
@@ -12159,6 +12241,7 @@ function apriNuovoFarmacoManuale(){
 }
 
 function salvaFarmacoManuale(){
+  if(bloccoSolaLettura()) return;
   const farmaco=document.getElementById('fm-farmaco').value.trim();
   if(!farmaco){ if(typeof gsToast==='function')gsToast('Il nome del farmaco è obbligatorio','gs-error'); return; }
   const p=DB.pazienti.find(x=>x.id===curPaz);
@@ -12179,6 +12262,7 @@ function salvaFarmacoManuale(){
 }
 
 function eliminaFarmacoManuale(id){
+  if(bloccoSolaLettura()) return;
   const p=DB.pazienti.find(x=>x.id===curPaz);
   if(!p || !p.farmaciManuali)return;
   if(!confirm('Rimuovere questo farmaco dalla lista?'))return;
@@ -12438,6 +12522,7 @@ function testoRicettaDiVisita(p, v){
 // Salva sulla visita la ricetta corretta a mano e aggiorna la terapia, così
 // la modifica si vede nel ricettario, nei farmaci attuali e nel referto.
 function salvaRicettaModificataVisita(pazId, vid, testoNuovo){
+  if(bloccoSolaLettura()) return;
   const p=DB.pazienti.find(x=>x.id===pazId);
   const v=p?.visite?.find(x=>x.id===vid);
   if(!v) return;
@@ -12475,6 +12560,7 @@ function stampaRicettaDiPaziente(pazId, rid){
   stampaRicettaConTesto(`${p.cognome} ${p.nome}`, dataStr, r.testo, t=>salvaRicettaModificataPaziente(pazId, rid, t));
 }
 function salvaRicettaModificataPaziente(pazId, rid, testoNuovo){
+  if(bloccoSolaLettura()) return;
   const p=DB.pazienti.find(x=>x.id===pazId);
   const r=p?.ricette?.find(x=>x.id===rid);
   if(!r) return;
@@ -16017,6 +16103,7 @@ function svgCurvaCrescita(dataset, punti){
 // Integrazione a una visita chiusa: il testo originale non cambia, si aggiunge
 // in fondo una nota con data e ora (compare anche nel referto stampato).
 function aggiungiIntegrazioneVisita(pazId, vid){
+  if(bloccoSolaLettura()) return;
   const p=DB.pazienti.find(x=>x.id===pazId); const v=p&&p.visite.find(x=>x.id===vid); if(!v) return;
   const ov=document.createElement('div'); ov.className='overlay show'; ov.id='modal-integrazione';
   ov.innerHTML=`<div class="modal-sm" style="width:520px">
@@ -16282,6 +16369,7 @@ async function scriviFileLocale(){
 
 // ── Ripristino da un file cifrato (indipendente dal file "collegato") ──
 async function ripristinaDaFileCifrato(){
+  if(bloccoSolaLettura()) return;
   if(!('showOpenFilePicker' in window)){
     alert('Il tuo browser non supporta questa funzione. Usa Chrome o Edge, oppure "Ripristina da file JSON" per backup non cifrati.');
     return;
@@ -16473,6 +16561,7 @@ async function restoreData(input){
   let importazioneAvviata=false;
   const file=input.files[0];
   input.value='';
+  if(bloccoSolaLettura()) return;
   if(!file) return;
   let dati;
   try{ dati=JSON.parse(await file.text()); }
@@ -16876,6 +16965,7 @@ function initFirebase() {
         await proceedAfterLogin();
       }else{
         gsCurrentUser=null;
+        impostaSolaLettura(null);
         if(gsUnsubUtente){ gsUnsubUtente(); gsUnsubUtente=null; }
         applicaAbbonamento(null, null);
         GS_APPTS=[];
