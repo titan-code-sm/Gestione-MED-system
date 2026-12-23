@@ -10932,7 +10932,7 @@ function renderAlertsPaz(p){
     const past=new Date(a.data)<new Date();
     c.innerHTML+=`<div class="alert-item" style="${past?'border-left:3px solid var(--red);':''}">
       <span class="alert-date">${new Date(a.data).toLocaleDateString('it-IT')}</span>
-      <span class="alert-text">${a.automatico?'🔄 ':''}${a.testo}</span>
+      <span class="alert-text">${a.automatico?'🔄 ':''}${_escHtml(a.testo)}</span>
       <span class="alert-del" onclick="delAlert(${a.id})">✕</span>
     </div>`;
   });

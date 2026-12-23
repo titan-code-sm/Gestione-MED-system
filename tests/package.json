@@ -1,0 +1,8 @@
+{
+  "name": "medsystem-prove",
+  "private": true,
+  "type": "module",
+  "description": "Prove automatiche dei calcoli clinici di MED System",
+  "scripts": { "prove": "node calcoli-clinici.mjs" },
+  "devDependencies": { "playwright": "^1.57.0" }
+}
