@@ -5908,7 +5908,7 @@ function riportaDatiGyno(){
   if(!p) return;
   // Ordina le visite ginecologiche precedenti dalla più recente alla più vecchia:
   // per ogni campo prende il primo valore compilato che trova risalendo indietro.
-  const prec=(p.visite||[]).filter(v=>v.tipo==='gyno' && v.gynoData)
+  const prec=(p.visite||[]).filter(v=>v.tipo==='gyno' && v.gynoData && !v.annullata)
     .sort((a,b)=>new Date(b.data)-new Date(a.data));
   if(!prec.length) return;
   GD_CAMPI_RIPORTATI.forEach(f=>{
@@ -5929,7 +5929,7 @@ function riportaDatiGravidanza(){
   const p=DB.pazienti.find(x=>x.id===curPaz);
   if(!p) return;
   const visitePrec=(p.visite||[])
-    .filter(v=>v.tipo==='ob' && v.gravidanzaId===curGravidanzaId && v.obData)
+    .filter(v=>v.tipo==='ob' && v.gravidanzaId===curGravidanzaId && v.obData && !v.annullata)
     .sort((a,b)=>new Date(b.data)-new Date(a.data));
   if(!visitePrec.length){ riportaDatiGravidanzePrecedenti(p); return; }
   // Per ogni campo prende il primo valore compilato risalendo indietro nelle
@@ -5953,7 +5953,7 @@ function riportaDatiGravidanza(){
 const OB_CAMPI_STABILI=['gruppo','altezza','screening-cervicale','chirurgia','herpes','patologie',
   'terapie-atto','allergie','fumo','familiarita','partner'];
 function riportaDatiGravidanzePrecedenti(p){
-  const prec=(p.visite||[]).filter(v=>v.tipo==='ob' && v.obData && v.gravidanzaId!==curGravidanzaId)
+  const prec=(p.visite||[]).filter(v=>v.tipo==='ob' && v.obData && v.gravidanzaId!==curGravidanzaId && !v.annullata)
     .sort((a,b)=>new Date(b.data)-new Date(a.data));
   if(!prec.length) return;
   OB_CAMPI_STABILI.forEach(f=>{
@@ -6555,7 +6555,7 @@ function calcolaSettimaneGravidanza(p, gravidanzaId, dataRif, extra){
   extra = extra || {};
   if(!gravidanzaId && p) gravidanzaId = (gravidanzaAttiva(p)||{}).gravidanzaId;
   const visite = ((p&&p.visite)||[])
-    .filter(v=>(v.tipo==='ob'||v.tipo==='eco') && (!gravidanzaId || v.gravidanzaId===gravidanzaId))
+    .filter(v=>(v.tipo==='ob'||v.tipo==='eco') && !v.annullata && (!gravidanzaId || v.gravidanzaId===gravidanzaId))
     .sort((a,b)=>new Date(b.data)-new Date(a.data));
   const pick = (chiave)=>{
     if(extra[chiave]) return extra[chiave];
@@ -9515,7 +9515,7 @@ function setFiltroCategoriaPaz(cat){
 // Trova la gravidanza attualmente in corso per una paziente (l'ultima aperta,
 // con l'ultima visita ostetrica/eco entro la soglia di "gravidanza ancora attiva").
 function gravidanzaAttiva(p){
-  const visiteOb=(p.visite||[]).filter(v=>(v.tipo==='ob'||v.tipo==='eco') && v.gravidanzaId).sort((a,b)=>new Date(b.data)-new Date(a.data));
+  const visiteOb=(p.visite||[]).filter(v=>(v.tipo==='ob'||v.tipo==='eco') && v.gravidanzaId && !v.annullata).sort((a,b)=>new Date(b.data)-new Date(a.data));
   if(!visiteOb.length) return null;
   const ultima=visiteOb[0];
   // Se la gravidanza è stata chiusa manualmente (parto avvenuto/gravidanza interrotta), non è più attiva
@@ -10989,7 +10989,66 @@ function creaNuovaGravidanza(p, dataInizio){
 // giorno di scrittura (creataIl), non la data della visita: una visita del 2023
 // inserita oggi per lo storico resta correggibile fino a stasera. Le visite
 // vecchie senza creataIl seguono la regola di prima (data della visita).
-function visitaModificabile(v){ return !!v && (v.creataIl||v.data)===gsOggi(); }
+function visitaModificabile(v){ return !!v && !v.annullata && (v.creataIl||v.data)===gsOggi(); }
+// ── Visita annullata ──
+// Una visita sbagliata (paziente sbagliata, dati errati) non si cancella: resta
+// in cartella, marcata come annullata con data, ora e motivo, e non conta più
+// per ultima visita, gravidanza, riporto dei dati e curve.
+function _testoAnnullata(v){
+  const a=v&&v.annullata; if(!a) return '';
+  const quando=a.quando?new Date(a.quando).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  return `Visita annullata${quando?' il '+quando:''}${a.motivo?' — motivo: '+a.motivo:''}`;
+}
+function _avvisoAnnullata(v){
+  return v&&v.annullata ? `<div class="gs-avviso gs-avviso-rosso" role="note" style="padding:10px 14px;margin-bottom:14px;font-weight:600">⊘ ${_escHtml(_testoAnnullata(v))}</div>` : '';
+}
+function annullaVisita(vid){
+  if(bloccoSolaLettura()) return;
+  const p=DB.pazienti.find(x=>x.id===curPaz);
+  const v=p&&p.visite.find(x=>x.id===vid);
+  if(!v || v.annullata) return;
+  const ov=document.createElement('div'); ov.className='overlay show'; ov.id='modal-annulla-visita';
+  ov.innerHTML=`<div class="modal-sm" style="width:480px" role="dialog" aria-modal="true" aria-labelledby="av-tit">
+    <h3 id="av-tit">⊘ Annulla questa visita</h3>
+    <p style="color:var(--label4);font-size:.85rem;margin:6px 0 14px">La visita del ${_escHtml(new Date(v.data).toLocaleDateString('it-IT'))} resta in cartella, segnata come annullata con il motivo, e non conta più come ultima visita né per la gravidanza. Non si può riattivare.</p>
+    <label class="form-label" for="av-motivo">Motivo</label>
+    <select id="av-rapido" aria-label="Motivo frequente" onchange="if(this.value)document.getElementById('av-motivo').value=this.value" style="margin-bottom:8px">
+      <option value="">-- Motivo frequente --</option><option>Inserita nella cartella della paziente sbagliata</option><option>Dati errati, visita reinserita</option><option>Visita registrata due volte</option>
+    </select>
+    <textarea id="av-motivo" rows="2" placeholder="Scrivi il motivo"></textarea>
+    <div id="av-err" style="color:var(--red);font-size:.8rem;min-height:1.2em;margin-top:4px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+      <button class="btn btn-ghost" id="av-no">Non annullare</button><button class="btn" style="background:var(--red);color:#fff" id="av-si">Annulla la visita</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+  const chiudi=()=>ov.remove();
+  ov.querySelector('#av-no').onclick=chiudi;
+  ov.querySelector('#av-si').onclick=()=>{
+    const motivo=ov.querySelector('#av-motivo').value.trim();
+    if(!motivo){ ov.querySelector('#av-err').textContent='Scrivi il motivo.'; return; }
+    v.annullata={quando:new Date().toISOString(), motivo};
+    registraLog('visita','Visita annullata');
+    salvaDB(); chiudi();
+    closeModal('view-visita');
+    renderVisiteList(p); renderAlertsPaz(p); _aggiornaAllergieBanner(p);
+    if(typeof renderPazRiepilogo==='function') renderPazRiepilogo(p);
+    if(typeof gsToast==='function') gsToast('⊘ Visita annullata: resta in cartella con il motivo','gs-success');
+  };
+  setTimeout(()=>ov.querySelector('#av-motivo').focus(),50);
+}
+// Versioni precedenti di una visita corretta il giorno stesso: si vedono in
+// sola lettura, con data e ora del salvataggio.
+function mostraVersioniVisita(vid){
+  const p=DB.pazienti.find(x=>x.id===curPaz);
+  const v=p&&p.visite.find(x=>x.id===vid);
+  const ver=(v&&v.versioniPrecedenti)||[];
+  if(!ver.length) return;
+  document.getElementById('vv-body').innerHTML=
+    `<div style="margin-bottom:12px"><button class="btn btn-ghost btn-sm" onclick="visualizzaVisita(${Number(vid)})">← Versione attuale</button></div>`+
+    ver.slice().reverse().map((x,i)=>`<details style="margin-bottom:10px;border:1px solid var(--separator);border-radius:var(--radius-sm);padding:10px 12px" ${i===0?'open':''}>
+      <summary style="cursor:pointer;font-weight:600">Versione salvata il ${_escHtml(new Date(x.salvataIl).toLocaleString('it-IT'))}</summary>
+      <div style="margin-top:10px">${buildRefertoView(x.dati)}</div></details>`).join('');
+}
 function startEditor(tipo, vid=null, gravidanzaScelta){
   if(bloccoSolaLettura()) return;
   // Nuova visita ostetrica/eco: si sceglie la gravidanza PRIMA di aprire la
@@ -11671,6 +11730,12 @@ function salvaVisita(){
     tipo:curMode
   };
   if(esistente && esistente.integrazioni) v.integrazioni=esistente.integrazioni;
+  // Correzione nello stesso giorno: la versione precedente non si perde.
+  if(esistente){
+    const {versioniPrecedenti, ...prima}=esistente;
+    v.versioniPrecedenti=[...(versioniPrecedenti||[]), {salvataIl:esistente.modificataIl||new Date(`${esistente.data}T${esistente.ora||'12:00'}`).toISOString(), dati:JSON.parse(JSON.stringify(prima))}];
+    v.modificataIl=new Date().toISOString();
+  }
   if(curMode==='ob'){ v.obData=getObData(); v.gravidanzaId=curGravidanzaId; }
   else if(curMode==='eco'){ v.ecoData=getEcoData(); v.gravidanzaId=curGravidanzaId; }
   else if(curMode==='gen') v.genData=getGenData();
@@ -12154,6 +12219,7 @@ function renderVisiteList(p){
     ped:{icon:'👧',label:'VISITA GINECOLOGICA PEDIATRICA'}
   };
 
+  const righeVisite=[];
   p.visite.sort((a,b)=>new Date(b.data)-new Date(a.data)).forEach(v=>{
     const tipo=v.tipo||'gyno';
     const meta=TIPO_META[tipo]||TIPO_META.gyno;
@@ -12168,16 +12234,18 @@ function renderVisiteList(p){
     const haTerapia=terapia&&terapia.trim().length>0;
     const oggi=gsOggi();
     const modificabile=visitaModificabile(v);
-    const editBtn=modificabile
+    const editBtn=v.annullata
+      ?`<span class="visit-chiusa" title="${_escHtml(_testoAnnullata(v))}">⊘ Annullata</span>`
+      :modificabile
       ?`<button class="btn btn-ghost btn-sm" onclick="startEditor('${tipo}',${v.id})" title="Modifica la visita di oggi">✏️ Modifica</button>`
       :`<span class="visit-chiusa" title="Le visite di giorni precedenti non sono più modificabili">🔒 Chiusa</span>`;
 
-    c.innerHTML+=`<div class="visit-item visit-tipo-${tipo}">
+    righeVisite.push(`<div class="visit-item visit-tipo-${tipo}"${v.annullata?' style="opacity:.6"':''}>
       <div class="visit-icon">${meta.icon}</div>
       <div class="visit-info">
         <div class="visit-date">${new Date(v.data).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'long',year:'numeric'})}${v.ora?` <span class="visit-ora">🕐 ${v.ora}</span>`:''}</div>
         <div class="visit-type">${meta.label}</div>
-        <div class="visit-diag">${_escHtml(conclShort)}</div>
+        <div class="visit-diag">${v.annullata?`<strong style="color:var(--red)">${_escHtml(_testoAnnullata(v))}</strong><br>`:''}${_escHtml(conclShort)}</div>
       </div>
       <div class="visit-actions">
         <button class="btn btn-ghost btn-sm" onclick="visualizzaVisita(${v.id})" title="Visualizza il referto">👁️ Apri</button>
@@ -12186,9 +12254,11 @@ function renderVisiteList(p){
         <button class="btn btn-ghost btn-sm" onclick="scaricaPDFReferto(${v.id})" title="Scarica il referto in PDF">📄 PDF</button>
         ${visitaHaCurve(v)?`<button class="btn btn-ghost btn-sm" onclick="apriCurveVisita(${p.id},${v.id})" title="Curve di crescita fetale della gravidanza">📈 Curve</button>`:''}
         ${haTerapia?`<button class="btn btn-ghost btn-sm" onclick="apriRicettarioVisita(${v.id})" title="Ricettario di questa visita">💊 Ricetta</button>`:''}
+        ${v.annullata?'':`<button class="btn btn-ghost btn-sm" onclick="annullaVisita(${v.id})" title="Segna la visita come annullata (resta in cartella con il motivo)">⊘ Annulla</button>`}
       </div>
-    </div>`;
+    </div>`);
   });
+  c.innerHTML=righeVisite.join('');
 }
 
 // ═══════════════════════════════════════════════════
@@ -15013,7 +15083,7 @@ function _gsBlocchiReferto(v, c, perCartella){
   const tit=_GS_TIPI_REFERTO[v.tipo]||_GS_TIPI_REFERTO.gyno;
   // Come nel Word: sotto il titolo niente ora; nella cartella la data della visita.
   const sub=perCartella?[`Visita del ${_gsDataIt(v.data)}`, v.ora?`ore ${v.ora}`:''].filter(Boolean).join(' · '):'';
-  b.push({html:`<div><div class="gs-tit">${_escHtml(tit)}</div>${sub?`<div class="gs-sub">${_escHtml(sub)}</div>`:''}</div>`, lega:true});
+  b.push({html:`<div><div class="gs-tit">${_escHtml(tit)}</div>${sub?`<div class="gs-sub">${_escHtml(sub)}</div>`:''}${v.annullata?`<div class="gs-sub" style="font-weight:700;color:#b91c1c">${_escHtml(_testoAnnullata(v).toUpperCase())}</div>`:''}</div>`, lega:true});
   getRefertoSezioni(v).forEach(s=>{
     const valid=s.rows.filter(r=>r[1]&&String(r[1]).trim());
     if(!valid.length) return;
@@ -15647,12 +15717,12 @@ function buildRefertoView(v){
       </div>
       ${valid.map(r=>`<div style="display:flex;gap:10px;margin-bottom:6px;font-size:0.86rem;line-height:1.55">
         <span style="font-weight:600;color:var(--label3);min-width:130px;flex-shrink:0">${r[0]}</span>
-        <span style="color:var(--label);white-space:pre-wrap">${r[1]}</span>
+        <span style="color:var(--label);white-space:pre-wrap">${_escHtml(r[1])}</span>
       </div>`).join('')}
     </div>`;
   });
   if(!html) html='<div style="text-align:center;padding:30px;color:var(--label4)">Nessun dato registrato per questa visita</div>';
-  return html;
+  return _avvisoAnnullata(v)+html;
 }
 
 // ═══════════════════════════════════════════════════
@@ -15665,7 +15735,7 @@ function apriCurveCrescitaDaOb(pazId, gravidanzaId, datiCorrente){
   if(!p){ return; }
   // Raccoglie i punti dalle visite ostetriche salvate (campi biometria) della stessa gravidanza
   let punti=(p.visite||[])
-    .filter(x=>x.tipo==='ob' && (!gravidanzaId || x.gravidanzaId===gravidanzaId))
+    .filter(x=>x.tipo==='ob' && !x.annullata && (!gravidanzaId || x.gravidanzaId===gravidanzaId))
     .map(x=>{
       const o=x.obData||{};
       return {settimane:parseSettimaneEsatte(o['bio-epoca']), bpd:o['bio-bpd'], hc:o['bio-hc'], ac:o['bio-ac'], fl:o['bio-fl'], peso:o['bio-peso']};
@@ -16020,7 +16090,7 @@ function stampaRiepilogoGravidanza(pazId, gravidanzaId){
 // un'epoca coperta dalle curve (14-40 settimane): sulle ecografie del primo
 // trimestre apriva una finestra che diceva solo «nessun dato».
 function visitaHaCurve(v){
-  if(!v || (v.tipo!=='eco' && v.tipo!=='ob')) return false;
+  if(!v || v.annullata || (v.tipo!=='eco' && v.tipo!=='ob')) return false;
   const pieno=x=>x!=null && String(x).trim()!=='';
   if(v.tipo==='eco'){
     const e=v.ecoData||{}, sett=parseSettimaneEsatte(e.settimane);
@@ -16043,7 +16113,7 @@ function apriCurveCrescita(pazId, vid){
   const gravidanzaId=v.gravidanzaId;
   // Tutte le ecografie della stessa gravidanza, ordinate per data, con settimane valide
   let ecoGravidanza=(p.visite||[])
-    .filter(x=>x.tipo==='eco' && (!gravidanzaId || x.gravidanzaId===gravidanzaId))
+    .filter(x=>x.tipo==='eco' && !x.annullata && (!gravidanzaId || x.gravidanzaId===gravidanzaId))
     .map(x=>({data:x.data, settimane:parseSettimaneEsatte((x.ecoData||{}).settimane), eco:x.ecoData||{}}))
     .filter(x=>x.settimane!==null && x.settimane>=14 && x.settimane<=40)
     .sort((a,b)=>a.settimane-b.settimane);
@@ -16198,7 +16268,8 @@ function visualizzaVisita(vid){
   if(!v)return;
   document.getElementById('vv-title').textContent=`Visita del ${new Date(v.data).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}${v.ora?` · ore ${v.ora}`:''}`;
   document.getElementById('vv-subtitle').textContent=`${p.cognome} ${p.nome}`;
-  document.getElementById('vv-body').innerHTML=buildRefertoView(v);
+  const nVer=(v.versioniPrecedenti||[]).length;
+  document.getElementById('vv-body').innerHTML=buildRefertoView(v)+(nVer?`<div style="margin-top:14px;font-size:.84rem;color:var(--label4)">Corretta ${nVer} volt${nVer===1?'a':'e'} il giorno della visita · <button class="btn btn-ghost btn-sm" onclick="mostraVersioniVisita(${Number(vid)})">Vedi le versioni precedenti</button></div>`:'');
   document.getElementById('vv-print-btn').onclick=()=>{closeModal('view-visita');stampa(vid);};
   const curveBtn=document.getElementById('vv-curve-btn');
   if(visitaHaCurve(v)){
