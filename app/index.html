@@ -1365,7 +1365,7 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
       <div class="nav-group-label">Strumenti</div>
       <button onclick="naviga('guide')" id="nav-guide" data-modelli="gineco"><span class="nav-icon">📖</span>Linee Guida</button>
       <button onclick="naviga('farmacia')" id="nav-farmacia" data-modelli="gineco"><span class="nav-icon">💊</span>Farmacia</button>
-      <button onclick="naviga('utility')" id="nav-utility"><span class="nav-icon">🧮</span>Utility</button>
+      <button onclick="naviga('utility')" id="nav-utility"><span class="nav-icon">🧮</span>Strumenti clinici</button>
       <button onclick="naviga('backup')" id="nav-backup"><span class="nav-icon">🗄️</span>Archiviazione</button>
     </div>
     <div class="nav-group" id="nav-group-admin" style="display:none">
@@ -11698,7 +11698,7 @@ const FEATURE_TOGGLES=[
   {key:'consensi', label:'Consensi', desc:'Moduli di consenso informato pronti da far firmare', navId:'nav-consensi'},
   {key:'guide', label:'Linee Guida', desc:'Protocolli ACOG · SIGO · FIGO · ISUOG', navId:'nav-guide', modelli:'gineco'},
   {key:'farmacia', label:'Farmacia', desc:'Prontuario farmaci per patologia', navId:'nav-farmacia', modelli:'gineco'},
-  {key:'utility', label:'Utility', desc:'Calcolatrici e strumenti vari', navId:'nav-utility'}
+  {key:'utility', label:'Strumenti clinici', desc:'Calcolatrici e strumenti vari', navId:'nav-utility'}
 ].filter(f=>!f.modelli || f.modelli===GS_MODELLO);
 function featureFlagsKey(){ return 'gs_feature_flags_' + (typeof gsCurrentUser!=='undefined' && gsCurrentUser ? gsCurrentUser.uid : 'anon'); }
 function getFeatureFlags(){
