@@ -4,8 +4,8 @@
 //
 //   cd tests && npm install && npx playwright install chromium && node calcoli-clinici.mjs
 //
-// Ogni voce ha la fonte del valore atteso. Le voci «in attesa» sono i due
-// calcoli segnalati nella valutazione critica (A1, A2) che aspettano la
+// Ogni voce ha la fonte del valore atteso. Le voci «in attesa» sono i
+// calcoli segnalati nella valutazione critica (A2) che aspettano la
 // conferma della dottoressa: si attivano togliendo «inAttesa» quando il
 // calcolo viene corretto.
 import { chromium } from 'playwright';
@@ -41,8 +41,12 @@ const PROVE = [
     atteso: '1520 g' },
   { nome: 'Settimane da UM con ciclo di 28 giorni (UM 70 giorni prima)', fonte: '70 giorni = 10+0',
     codice: `return calcSettimaneDaUM('2026-01-01','2026-03-12T12:00:00',28);`, atteso: '10+0' },
-  { nome: 'A1 · Settimane da UM con ciclo di 35 giorni (UM 70 giorni prima)', fonte: 'correzione −7 giorni: 9+0', inAttesa: true,
-    codice: `return calcSettimaneDaUM('2026-01-01','2026-03-12T12:00:00',35);`, atteso: '9+0' },
+  { nome: 'A1 · Settimane solo dall\'UM, qualunque sia il ciclo (paziente con ciclo di 35 giorni, UM 70 giorni prima)', fonte: 'decisione della dottoressa (dicembre 2026): la durata del ciclo non conta',
+    codice: `const p={visite:[{id:1,tipo:'ob',data:'2026-03-12',gravidanzaId:'g',obData:{um:'2026-01-01','durata-ciclo':'35'}}]}; return calcolaSettimaneGravidanza(p,'g','2026-03-12T12:00:00');`, atteso: '10+0' },
+  { nome: 'EPP dall\'UM con Naegele, senza durata del ciclo', fonte: 'UM 01/01/2026 + 280 giorni',
+    codice: `return calcEPP('2026-01-01').toLocaleDateString('it-IT');`, atteso: '08/10/2026' },
+  { nome: 'Visita ostetrica: niente più campo «Durata ciclo»', fonte: 'decisione della dottoressa (dicembre 2026)',
+    codice: `return String(!!document.getElementById('ob-durata-ciclo'));`, atteso: 'false' },
   { nome: 'Lettura dell\'epoca «24+3»', fonte: '24 + 3/7',
     codice: `return parseSettimaneEsatte('24+3').toFixed(4);`, atteso: (24+3/7).toFixed(4) },
   { nome: '«Ultima visita» = la data più recente, non l\'ultima inserita', fonte: 'valutazione critica M2',

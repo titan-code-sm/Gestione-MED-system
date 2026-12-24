@@ -3488,7 +3488,6 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
               <h4 data-icon="📅">Datazione</h4>
               <div class="field-row r3" style="margin-bottom:10px">
                 <div class="form-group"><label class="form-label">UM (Ultima Mestruazione)</label><input type="date" id="ob-um" onchange="calcEPPAuto()"></div>
-                <div class="form-group"><label class="form-label">Durata ciclo (giorni)</label><input type="number" id="ob-durata-ciclo" placeholder="28" value="28" onchange="calcEPPAuto()"></div>
                 <div class="form-group"><label class="form-label">EPP (auto da regolo)</label><input id="ob-epp" readonly style="background:var(--surface2)"></div>
               </div>
               <div class="field-row r2">
@@ -5856,7 +5855,7 @@ function riportaDatiGen(){
 // ── VISITA OSTETRICA ──
 const OB_FIELDS=[
   // Anamnesi
-  'eta','para','gruppo','immunoprofilassi','tipo-grav','um','durata-ciclo','epp','um-eco','epp-eco',
+  'eta','para','gruppo','immunoprofilassi','tipo-grav','um','epp','um-eco','epp-eco',
   'altezza','peso-pregrav','bmi','screening-cervicale','chirurgia','herpes','patologie',
   'terapie-atto','allergie','fumo','familiarita','partner',
   // Visita & Eco
@@ -5898,7 +5897,7 @@ function setObData(data){
 // Campi che vengono riportati identici da una visita all'altra della stessa gravidanza:
 // tutta l'anamnesi, Score TEV, Esami (visite/consulenze + ecografie).
 const OB_CAMPI_RIPORTATI=[
-  'eta','para','gruppo','immunoprofilassi','tipo-grav','um','durata-ciclo','epp','um-eco','epp-eco',
+  'eta','para','gruppo','immunoprofilassi','tipo-grav','um','epp','um-eco','epp-eco',
   'altezza','peso-pregrav','bmi','screening-cervicale','chirurgia','herpes','patologie',
   'terapie-atto','allergie','fumo','familiarita','partner',
   'score-tev','esami-visite','esami-eco','esami-lab'];
@@ -6064,12 +6063,11 @@ function _pazienteRhNegativo(p){
   return ob.length ? _parseEmogruppo(ob[0].obData.gruppo).rh==='NEGATIVO' : false;
 }
 
-// EPP automatica dall'UM (regola di Naegele + correzione durata ciclo)
+// EPP automatica dall'UM (regola di Naegele, senza la durata del ciclo)
 function calcEPPAuto(){
   const um=document.getElementById('ob-um')?.value;
-  const durata=document.getElementById('ob-durata-ciclo')?.value||28;
   const out=document.getElementById('ob-epp');
-  const epp=calcEPP(um,durata);
+  const epp=calcEPP(um);
   if(out) out.value=epp?epp.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}):'';
   // Aggiorna anche le settimane nella scheda visita, se la visita è di oggi
   aggiornaSettimaneDaUM();
@@ -6079,7 +6077,7 @@ function calcEPPAuto(){
 function calcEPPEcoAuto(){
   const um=document.getElementById('ob-um-eco')?.value;
   const out=document.getElementById('ob-epp-eco');
-  const epp=calcEPP(um,28);
+  const epp=calcEPP(um);
   if(out) out.value=epp?epp.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}):'';
   ricalcolaSettimaneOb(true); // la datazione ecografica ha la precedenza
 }
@@ -6362,11 +6360,11 @@ function setEcoData(data){
 // UM → EPP (Naegele) + epoca gestazionale da UM, per la scheda ecografia.
 function calcDatazioneEco(){
   const um=document.getElementById('ec-um')?.value;
-  const epp=(typeof calcEPP==='function')?calcEPP(um,28):null;
+  const epp=(typeof calcEPP==='function')?calcEPP(um):null;
   const outEpp=document.getElementById('ec-epp');
   if(outEpp) outEpp.value=epp?epp.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}):'';
   const outEpoca=document.getElementById('ec-epoca-um');
-  if(outEpoca && um){ const s=(typeof calcSettimaneDaUM==='function')?calcSettimaneDaUM(um,new Date(),28):null; if(s) outEpoca.value=s; }
+  if(outEpoca && um){ const s=(typeof calcSettimaneDaUM==='function')?calcSettimaneDaUM(um,new Date()):null; if(s) outEpoca.value=s; }
 }
 
 // Percentili INTERGROWTH-21st per la biometria della scheda ecografia (usa ec-settimane).
@@ -6505,30 +6503,27 @@ function intergrowthPercentile(dataset, settimaneEsatte, valore){
   return null;
 }
 
-// Regola di Naegele con correzione per durata del ciclo (default 28 giorni):
-// EPP = UM + 280 giorni + (durataCiclo - 28). Restituisce oggetto Date.
-function calcEPP(umStr, durataCiclo=28){
+// Regola di Naegele: EPP = UM + 280 giorni. La durata del ciclo non conta
+// (decisione della dottoressa, dicembre 2026): settimane ed EPP si calcolano
+// solo dall'UM; la datazione si corregge poi con l'ecografia.
+// Restituisce oggetto Date.
+function calcEPP(umStr){
   if(!umStr)return null;
   const um=new Date(umStr);
   if(isNaN(um))return null;
-  const correzione=(parseInt(durataCiclo)||28)-28;
   const epp=new Date(um);
-  epp.setDate(epp.getDate()+280+correzione);
+  epp.setDate(epp.getDate()+280);
   return epp;
 }
 
-// Settimane di gestazione a una certa data (default oggi), calcolate dall'UM.
-// Restituisce stringa "settimane+giorni" (es. "24+3").
-function calcSettimaneDaUM(umStr, dataRiferimento=null, durataCiclo=28){
+// Settimane di gestazione a una certa data (default oggi), calcolate solo
+// dall'UM. Restituisce stringa "settimane+giorni" (es. "24+3").
+function calcSettimaneDaUM(umStr, dataRiferimento=null){
   if(!umStr)return null;
   const um=new Date(umStr);
   if(isNaN(um))return null;
   const rif=dataRiferimento?new Date(dataRiferimento):new Date();
-  const correzione=(parseInt(durataCiclo)||28)-28;
-  // L'epoca gestazionale "reale" parte dall'UM corretto per la durata del ciclo
-  const umCorretto=new Date(um);
-  umCorretto.setDate(umCorretto.getDate()-correzione);
-  const giorni=Math.floor((rif-umCorretto)/(1000*60*60*24));
+  const giorni=Math.floor((rif-um)/(1000*60*60*24));
   if(giorni<0||giorni>320)return null;
   return Math.floor(giorni/7)+'+'+(giorni%7);
 }
@@ -6571,16 +6566,15 @@ function calcolaSettimaneGravidanza(p, gravidanzaId, dataRif, extra){
     }
     return null;
   };
-  const durata = extra.durata || pick('durata-ciclo') || 28;
   const fmt = gg => (gg>=0 && gg<=44*7) ? (Math.floor(gg/7)+'+'+(gg%7)) : null;
   const _mezzogiorno = d => { const x=new Date(d); x.setHours(12,0,0,0); return x; };
   const _gg = (a,b) => Math.round((_mezzogiorno(a) - _mezzogiorno(b))/86400000);
 
   const umEco = extra.umEco || pick('um-eco');
-  if(umEco){ const s=calcSettimaneDaUM(umEco, dataRif, 28); if(s) return s; }
+  if(umEco){ const s=calcSettimaneDaUM(umEco, dataRif); if(s) return s; }
 
   const um = extra.um || pick('um');
-  if(um){ const s=calcSettimaneDaUM(um, dataRif, durata); if(s) return s; }
+  if(um){ const s=calcSettimaneDaUM(um, dataRif); if(s) return s; }
 
   for(const v of visite){
     const sRaw = (v.obData && v.obData.settimane) || (v.ecoData && v.ecoData.settimane);
@@ -6665,7 +6659,6 @@ function ricalcolaSettimaneOb(force){
   const sett = calcolaSettimaneGravidanza(p, curGravidanzaId, dataVisitaEditor()||new Date(), {
     um: document.getElementById('ob-um')?.value,
     umEco: document.getElementById('ob-um-eco')?.value,
-    durata: document.getElementById('ob-durata-ciclo')?.value,
     epp: document.getElementById('ob-epp')?.value,
     eppEco: document.getElementById('ob-epp-eco')?.value
   });
