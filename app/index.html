@@ -1753,15 +1753,25 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
       <div style="font-size:.75rem;color:var(--label4);margin-top:8px">Aumento in gravidanza singola secondo IOM 2009, dal BMI pregravidico.</div>
     </div>
     <div class="card">
-      <h4 style="font-family:var(--font-serif);font-size:1.1rem;margin-bottom:20px;">👶 Peso fetale stimato</h4>
+      <h4 style="font-family:var(--font-serif);font-size:1.1rem;margin-bottom:20px;">👶 Peso fetale stimato con DBP</h4>
       <div class="g2" style="gap:10px">
-        <div class="form-group"><label class="form-label">DBP (mm, facoltativo)</label><input type="number" id="calc-bpd" oninput="calcolaUtilEFW()"></div>
+        <div class="form-group"><label class="form-label">DBP (mm)</label><input type="number" id="calc-bpd" oninput="calcolaUtilEFW()"></div>
         <div class="form-group"><label class="form-label">CC (mm)</label><input type="number" id="calc-hc" oninput="calcolaUtilEFW()"></div>
         <div class="form-group"><label class="form-label">CA (mm)</label><input type="number" id="calc-ac" oninput="calcolaUtilEFW()"></div>
         <div class="form-group"><label class="form-label">LF (mm)</label><input type="number" id="calc-fl" oninput="calcolaUtilEFW()"></div>
       </div>
       <div id="calc-efw-res" class="calc-result" style="display:none"></div>
-      <div style="font-size:.75rem;color:var(--label4);margin-top:8px">Formula di Hadlock 1985 con DBP, CC, CA e LF; senza DBP, Hadlock con CC, CA e LF.</div>
+      <div style="font-size:.75rem;color:var(--label4);margin-top:8px">Formula di Hadlock 1985 con DBP, CC, CA e LF.</div>
+    </div>
+    <div class="card">
+      <h4 style="font-family:var(--font-serif);font-size:1.1rem;margin-bottom:20px;">👶 Peso fetale stimato senza DBP</h4>
+      <div class="g2" style="gap:10px">
+        <div class="form-group"><label class="form-label">CC (mm)</label><input type="number" id="calc3-hc" oninput="calcolaUtilEFW3()"></div>
+        <div class="form-group"><label class="form-label">CA (mm)</label><input type="number" id="calc3-ac" oninput="calcolaUtilEFW3()"></div>
+        <div class="form-group"><label class="form-label">LF (mm)</label><input type="number" id="calc3-fl" oninput="calcolaUtilEFW3()"></div>
+      </div>
+      <div id="calc3-efw-res" class="calc-result" style="display:none"></div>
+      <div style="font-size:.75rem;color:var(--label4);margin-top:8px">Formula di Hadlock 1985 con CC, CA e LF, per quando il DBP non è stato misurato.</div>
     </div>
   </div>
   <div class="card" style="margin-top:20px;">
@@ -6271,7 +6281,7 @@ function aggiornaBioDop(m){
   }
   const manca=(hc||ac||fl)&&!pesoCalc&&!(elPeso&&elPeso.value)
     ? 'Peso non calcolato: servono almeno CC, CA e LF (Hadlock)'
-    : (pesoCalc&&!(bpd>0) ? 'Peso stimato senza DBP (Hadlock CC, CA, LF)' : '');
+    : (pesoCalc ? (bpd>0 ? 'Hadlock con DBP' : 'Hadlock senza DBP') : '');
   // Percentili DBP/CC/CA/LF (Paladini 2005)
   [['bpd',INTERGROWTH_BPD],['hc',INTERGROWTH_HC],['ac',INTERGROWTH_AC],['fl',INTERGROWTH_FL]].forEach(([k,ds])=>{
     const b=document.getElementById(d.bp+k), v=num(k);
@@ -10903,27 +10913,42 @@ function calcolaUtilBMI(){
     <div style="margin-top:10px;font-size:.88rem">Aumento consigliato in gravidanza: <strong>${String(min).replace('.',',')}-${String(max).replace('.',',')} kg</strong></div>`;
   box.style.display='block';
 }
-// Peso fetale stimato (misure in mm), unica funzione usata in visita
-// ostetrica, ecografia e strumenti clinici. Base: Hadlock 1985 con DBP, CC,
-// CA e LF. Se manca il DBP il peso si calcola lo stesso, con la formula di
-// Hadlock pubblicata per CC, CA e LF (mai con DBP = 0, che sottostimava il
-// peso del 25% circa). Per cambiare il ripiego basta cambiare questo ramo.
-// Restituisce null se manca CC, CA o LF.
-function pesoFetaleHadlock(bpd,hc,ac,fl){
+// Peso fetale stimato (misure in mm), Hadlock 1985. Due formule, come
+// chiesto dal medico (dicembre 2026):
+//  - con DBP: DBP, CC, CA e LF (la base, usata ogni volta che il DBP c'è);
+//  - senza DBP: CC, CA e LF (mai DBP = 0, che sottostimava del 25% circa).
+// Negli strumenti clinici sono due calcolatori separati; in visita ostetrica
+// ed ecografia si sceglie da sola in base alle misure registrate.
+function pesoFetaleHadlockConDbp(bpd,hc,ac,fl){
+  if(!(bpd>0&&hc>0&&ac>0&&fl>0)) return null;
+  const B=bpd/10,H=hc/10,A=ac/10,F=fl/10;
+  return Math.round(Math.pow(10,1.3596-0.00386*A*F+0.0064*H+0.00061*B*A+0.0424*A+0.174*F));
+}
+function pesoFetaleHadlockSenzaDbp(hc,ac,fl){
   if(!(hc>0&&ac>0&&fl>0)) return null;
   const H=hc/10,A=ac/10,F=fl/10;
-  if(bpd>0){ const B=bpd/10; return Math.round(Math.pow(10,1.3596-0.00386*A*F+0.0064*H+0.00061*B*A+0.0424*A+0.174*F)); }
   return Math.round(Math.pow(10,1.326-0.00326*A*F+0.0107*H+0.0438*A+0.158*F));
+}
+function pesoFetaleHadlock(bpd,hc,ac,fl){
+  return bpd>0 ? pesoFetaleHadlockConDbp(bpd,hc,ac,fl) : pesoFetaleHadlockSenzaDbp(hc,ac,fl);
+}
+function _risultatoEFW(boxId, valori, peso, etichetta, servono){
+  const box=document.getElementById(boxId); if(!box) return;
+  if(!valori.some(x=>x>0)){ box.style.display='none'; return; }
+  box.innerHTML=peso
+    ? `<div class="res-val">${peso} g</div><div class="res-label">${etichetta}</div>`
+    : `<div class="res-label">Per il peso servono ${servono}</div>`;
+  box.style.display='block';
 }
 function calcolaUtilEFW(){
   const v=id=>parseFloat(document.getElementById(id)?.value);
-  const bpd=v('calc-bpd'), hc=v('calc-hc'), ac=v('calc-ac'), fl=v('calc-fl'), box=document.getElementById('calc-efw-res'); if(!box) return;
-  if(!(bpd>0||hc>0||ac>0||fl>0)){ box.style.display='none'; return; }
-  const peso=pesoFetaleHadlock(bpd,hc,ac,fl);
-  box.innerHTML=peso
-    ? `<div class="res-val">${peso} g</div><div class="res-label">Peso fetale stimato${bpd>0?'':' senza DBP (Hadlock CC, CA, LF)'}</div>`
-    : `<div class="res-label">Per il peso servono almeno CC, CA e LF (Hadlock)</div>`;
-  box.style.display='block';
+  const bpd=v('calc-bpd'), hc=v('calc-hc'), ac=v('calc-ac'), fl=v('calc-fl');
+  _risultatoEFW('calc-efw-res',[bpd,hc,ac,fl],pesoFetaleHadlockConDbp(bpd,hc,ac,fl),'Peso fetale stimato (Hadlock con DBP)','DBP, CC, CA e LF');
+}
+function calcolaUtilEFW3(){
+  const v=id=>parseFloat(document.getElementById(id)?.value);
+  const hc=v('calc3-hc'), ac=v('calc3-ac'), fl=v('calc3-fl');
+  _risultatoEFW('calc3-efw-res',[hc,ac,fl],pesoFetaleHadlockSenzaDbp(hc,ac,fl),'Peso fetale stimato (Hadlock senza DBP)','CC, CA e LF');
 }
 
 // ═══════════════════════════════════════════════════
