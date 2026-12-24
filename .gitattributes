@@ -1,1 +1,5 @@
 *.cmd text eol=crlf
+# Librerie incluse nell'app: vanno copiate byte per byte (le impronte SHA-384
+# in app/vendor/VERSIONI.txt). Senza questa riga Git su Windows cambia i fine
+# riga e la preparazione dell'app si ferma.
+app/vendor/** -text
