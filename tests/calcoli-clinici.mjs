@@ -4,10 +4,8 @@
 //
 //   cd tests && npm install && npx playwright install chromium && node calcoli-clinici.mjs
 //
-// Ogni voce ha la fonte del valore atteso. Le voci «in attesa» sono i
-// calcoli segnalati nella valutazione critica (A2) che aspettano la
-// conferma della dottoressa: si attivano togliendo «inAttesa» quando il
-// calcolo viene corretto.
+// Ogni voce ha la fonte del valore atteso. Una voce con «inAttesa» non fa fallire le prove:
+// serve per un calcolo che aspetta la conferma della dottoressa.
 import { chromium } from 'playwright';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -36,9 +34,20 @@ const PROVE = [
   { nome: 'Peso fetale Hadlock 4 parametri (DBP 75, CC 280, CA 260, LF 57 mm)', fonte: 'Hadlock 1985, log10 EFW = 1,3596 − …',
     codice: `const s=(i,v)=>document.getElementById(i).value=v; s('calc-bpd','75'); s('calc-hc','280'); s('calc-ac','260'); s('calc-fl','57'); calcolaUtilEFW(); return document.querySelector('#calc-efw-res .res-val').textContent;`,
     atteso: '1513 g' },
-  { nome: 'Peso fetale Hadlock 3 parametri senza DBP (CC 280, CA 260, LF 57 mm)', fonte: 'Hadlock 1985, log10 EFW = 1,326 − …',
-    codice: `const s=(i,v)=>document.getElementById(i).value=v; s('calc-bpd',''); s('calc-hc','280'); s('calc-ac','260'); s('calc-fl','57'); calcolaUtilEFW(); return document.querySelector('#calc-efw-res .res-val').textContent;`,
-    atteso: '1520 g' },
+  { nome: 'A2 · Peso fetale senza DBP: non si calcola (strumenti clinici)', fonte: 'decisione della dottoressa (dicembre 2026): sempre Hadlock con DBP',
+    codice: `const s=(i,v)=>document.getElementById(i).value=v; s('calc-bpd',''); s('calc-hc','280'); s('calc-ac','260'); s('calc-fl','57'); calcolaUtilEFW(); return document.querySelector('#calc-efw-res .res-val') ? 'calcolato' : 'non calcolato';`,
+    atteso: 'non calcolato' },
+  { nome: 'A2 · Visita ostetrica: stesso peso della calcolatrice con DBP, nessun peso senza DBP', fonte: 'una sola formula in tutta l\'app',
+    codice: `const p=DB.pazienti[0]; openPaziente(p.id); startEditor('ob'); await new Promise(r=>setTimeout(r,600)); const s=(i,v)=>document.getElementById(i).value=v; s('ob-bio-epoca','30+0'); s('ob-bio-bpd','75'); s('ob-bio-hc','280'); s('ob-bio-ac','260'); s('ob-bio-fl','57'); aggiornaBioDop('ob'); const con=document.getElementById('ob-bio-peso').value; s('ob-bio-bpd',''); aggiornaBioDop('ob'); const senza=document.getElementById('ob-bio-peso').value; closeModal('editor-overlay'); return con+' / '+(senza||'vuoto');`,
+    atteso: '1513 / vuoto' },
+  { nome: 'Nuova visita ostetrica: riprende solo i campi compilati nella visita precedente', fonte: 'decisione della dottoressa (dicembre 2026)',
+    codice: `const p=DB.pazienti.find(x=>(x.visite||[]).some(v=>v.tipo==='ob'&&!v.annullata)); const ob=p.visite.filter(v=>v.tipo==='ob'&&!v.annullata).sort((a,b)=>new Date(b.data)-new Date(a.data)); const g=ob[0].gravidanzaId; const salva=JSON.stringify(p.visite);
+      p.visite.push({id:9e9,tipo:'ob',data:'2000-01-01',gravidanzaId:g,obData:{allergie:'PENICILLINA (vecchia)',partner:'Mario'}});
+      ob[0].obData.allergie=''; ob[0].obData.partner='Luigi';
+      openPaziente(p.id); startEditor('ob'); await new Promise(r=>setTimeout(r,800));
+      const r=(document.getElementById('ob-allergie').value||'vuoto')+' / '+document.getElementById('ob-partner').value;
+      closeModal('editor-overlay'); p.visite=JSON.parse(salva); return r;`,
+    atteso: 'vuoto / Luigi' },
   { nome: 'Settimane da UM con ciclo di 28 giorni (UM 70 giorni prima)', fonte: '70 giorni = 10+0',
     codice: `return calcSettimaneDaUM('2026-01-01','2026-03-12T12:00:00',28);`, atteso: '10+0' },
   { nome: 'A1 · Settimane solo dall\'UM, qualunque sia il ciclo (paziente con ciclo di 35 giorni, UM 70 giorni prima)', fonte: 'decisione della dottoressa (dicembre 2026): la durata del ciclo non conta',
