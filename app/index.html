@@ -1761,7 +1761,7 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
         <div class="form-group"><label class="form-label">LF (mm)</label><input type="number" id="calc-fl" oninput="calcolaUtilEFW()"></div>
       </div>
       <div id="calc-efw-res" class="calc-result" style="display:none"></div>
-      <div style="font-size:.75rem;color:var(--label4);margin-top:8px">Formula di Hadlock 1985 con DBP, CC, CA e LF: servono tutte e quattro le misure.</div>
+      <div style="font-size:.75rem;color:var(--label4);margin-top:8px">Formula di Hadlock 1985 con DBP, CC, CA e LF; senza DBP, Hadlock con CC, CA e LF.</div>
     </div>
   </div>
   <div class="card" style="margin-top:20px;">
@@ -6270,7 +6270,8 @@ function aggiornaBioDop(m){
     else if(elPeso.dataset.auto){ elPeso.value=''; delete elPeso.dataset.auto; }
   }
   const manca=(hc||ac||fl)&&!pesoCalc&&!(elPeso&&elPeso.value)
-    ? 'Peso non calcolato: servono DBP, CC, CA e LF (Hadlock)' : '';
+    ? 'Peso non calcolato: servono almeno CC, CA e LF (Hadlock)'
+    : (pesoCalc&&!(bpd>0) ? 'Peso stimato senza DBP (Hadlock CC, CA, LF)' : '');
   // Percentili DBP/CC/CA/LF (Paladini 2005)
   [['bpd',INTERGROWTH_BPD],['hc',INTERGROWTH_HC],['ac',INTERGROWTH_AC],['fl',INTERGROWTH_FL]].forEach(([k,ds])=>{
     const b=document.getElementById(d.bp+k), v=num(k);
@@ -6280,7 +6281,7 @@ function aggiornaBioDop(m){
   // Percentile orientativo del peso (INTERGROWTH-21st EFW)
   const pesoV=parseFloat(String(el('peso')?.value||'').replace(/[^\d.]/g,''));
   const pp=(!isNaN(pesoV)&&epoca!==null&&typeof efwPercentile==='function')?efwPercentile(epoca,pesoV):null;
-  _bdBadge(document.getElementById(d.bp+'peso'),pp?'≈ percentile '+pp+' (orientativo)':manca,pp?_bdCls(pp):'');
+  _bdBadge(document.getElementById(d.bp+'peso'),pp?'≈ percentile '+pp+' (orientativo)'+(manca?' · '+manca:''):manca,pp?_bdCls(pp):'');
   // Confronto orientativo della CA con la mediana per l'epoca
   const nota=el('nota');
   if(nota){
@@ -10902,13 +10903,17 @@ function calcolaUtilBMI(){
     <div style="margin-top:10px;font-size:.88rem">Aumento consigliato in gravidanza: <strong>${String(min).replace('.',',')}-${String(max).replace('.',',')} kg</strong></div>`;
   box.style.display='block';
 }
-// Peso fetale stimato, Hadlock 1985 con DBP, CC, CA e LF (in mm). È l'unica
-// formula usata nell'app (visita ostetrica, ecografia e strumenti clinici):
-// senza una delle quattro misure restituisce null.
+// Peso fetale stimato (misure in mm), unica funzione usata in visita
+// ostetrica, ecografia e strumenti clinici. Base: Hadlock 1985 con DBP, CC,
+// CA e LF. Se manca il DBP il peso si calcola lo stesso, con la formula di
+// Hadlock pubblicata per CC, CA e LF (mai con DBP = 0, che sottostimava il
+// peso del 25% circa). Per cambiare il ripiego basta cambiare questo ramo.
+// Restituisce null se manca CC, CA o LF.
 function pesoFetaleHadlock(bpd,hc,ac,fl){
-  if(!(bpd>0&&hc>0&&ac>0&&fl>0)) return null;
-  const B=bpd/10,H=hc/10,A=ac/10,F=fl/10;
-  return Math.round(Math.pow(10,1.3596-0.00386*A*F+0.0064*H+0.00061*B*A+0.0424*A+0.174*F));
+  if(!(hc>0&&ac>0&&fl>0)) return null;
+  const H=hc/10,A=ac/10,F=fl/10;
+  if(bpd>0){ const B=bpd/10; return Math.round(Math.pow(10,1.3596-0.00386*A*F+0.0064*H+0.00061*B*A+0.0424*A+0.174*F)); }
+  return Math.round(Math.pow(10,1.326-0.00326*A*F+0.0107*H+0.0438*A+0.158*F));
 }
 function calcolaUtilEFW(){
   const v=id=>parseFloat(document.getElementById(id)?.value);
@@ -10916,8 +10921,8 @@ function calcolaUtilEFW(){
   if(!(bpd>0||hc>0||ac>0||fl>0)){ box.style.display='none'; return; }
   const peso=pesoFetaleHadlock(bpd,hc,ac,fl);
   box.innerHTML=peso
-    ? `<div class="res-val">${peso} g</div><div class="res-label">Peso fetale stimato</div>`
-    : `<div class="res-label">Per il peso servono DBP, CC, CA e LF (Hadlock)</div>`;
+    ? `<div class="res-val">${peso} g</div><div class="res-label">Peso fetale stimato${bpd>0?'':' senza DBP (Hadlock CC, CA, LF)'}</div>`
+    : `<div class="res-label">Per il peso servono almeno CC, CA e LF (Hadlock)</div>`;
   box.style.display='block';
 }
 

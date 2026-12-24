@@ -34,12 +34,12 @@ const PROVE = [
   { nome: 'Peso fetale Hadlock 4 parametri (DBP 75, CC 280, CA 260, LF 57 mm)', fonte: 'Hadlock 1985, log10 EFW = 1,3596 − …',
     codice: `const s=(i,v)=>document.getElementById(i).value=v; s('calc-bpd','75'); s('calc-hc','280'); s('calc-ac','260'); s('calc-fl','57'); calcolaUtilEFW(); return document.querySelector('#calc-efw-res .res-val').textContent;`,
     atteso: '1513 g' },
-  { nome: 'A2 · Peso fetale senza DBP: non si calcola (strumenti clinici)', fonte: 'decisione della dottoressa (dicembre 2026): sempre Hadlock con DBP',
-    codice: `const s=(i,v)=>document.getElementById(i).value=v; s('calc-bpd',''); s('calc-hc','280'); s('calc-ac','260'); s('calc-fl','57'); calcolaUtilEFW(); return document.querySelector('#calc-efw-res .res-val') ? 'calcolato' : 'non calcolato';`,
-    atteso: 'non calcolato' },
-  { nome: 'A2 · Visita ostetrica: stesso peso della calcolatrice con DBP, nessun peso senza DBP', fonte: 'una sola formula in tutta l\'app',
-    codice: `const p=DB.pazienti[0]; openPaziente(p.id); startEditor('ob'); await new Promise(r=>setTimeout(r,600)); const s=(i,v)=>document.getElementById(i).value=v; s('ob-bio-epoca','30+0'); s('ob-bio-bpd','75'); s('ob-bio-hc','280'); s('ob-bio-ac','260'); s('ob-bio-fl','57'); aggiornaBioDop('ob'); const con=document.getElementById('ob-bio-peso').value; s('ob-bio-bpd',''); aggiornaBioDop('ob'); const senza=document.getElementById('ob-bio-peso').value; closeModal('editor-overlay'); return con+' / '+(senza||'vuoto');`,
-    atteso: '1513 / vuoto' },
+  { nome: 'A2 · Peso fetale senza DBP: Hadlock CC, CA, LF (strumenti clinici)', fonte: 'Hadlock 1985, log10 EFW = 1,326 − …; mai DBP = 0',
+    codice: `const s=(i,v)=>document.getElementById(i).value=v; s('calc-bpd',''); s('calc-hc','280'); s('calc-ac','260'); s('calc-fl','57'); calcolaUtilEFW(); return document.querySelector('#calc-efw-res .res-val').textContent;`,
+    atteso: '1520 g' },
+  { nome: 'A2 · Visita ostetrica: stessi pesi della calcolatrice, con e senza DBP', fonte: 'una sola formula in tutta l\'app',
+    codice: `const p=DB.pazienti[0]; openPaziente(p.id); startEditor('ob'); await new Promise(r=>setTimeout(r,600)); const s=(i,v)=>document.getElementById(i).value=v; s('ob-bio-epoca','30+0'); s('ob-bio-bpd','75'); s('ob-bio-hc','280'); s('ob-bio-ac','260'); s('ob-bio-fl','57'); aggiornaBioDop('ob'); const con=document.getElementById('ob-bio-peso').value; s('ob-bio-bpd',''); aggiornaBioDop('ob'); const senza=document.getElementById('ob-bio-peso').value; closeModal('editor-overlay'); return con+' / '+senza;`,
+    atteso: '1513 / 1520' },
   { nome: 'Nuova visita ostetrica: riprende solo i campi compilati nella visita precedente', fonte: 'decisione della dottoressa (dicembre 2026)',
     codice: `const p=DB.pazienti.find(x=>(x.visite||[]).some(v=>v.tipo==='ob'&&!v.annullata)); const ob=p.visite.filter(v=>v.tipo==='ob'&&!v.annullata).sort((a,b)=>new Date(b.data)-new Date(a.data)); const g=ob[0].gravidanzaId; const salva=JSON.stringify(p.visite);
       p.visite.push({id:9e9,tipo:'ob',data:'2000-01-01',gravidanzaId:g,obData:{allergie:'PENICILLINA (vecchia)',partner:'Mario'}});
