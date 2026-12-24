@@ -107,9 +107,12 @@ jobs:
             desktop/src-tauri/target/release/bundle/nsis/latest-*.json
           if-no-files-found: error
 
+  prove:
+    uses: ./.github/workflows/prove.yml
+
   release:
     if: startsWith(github.ref, 'refs/tags/desktop-v') || (inputs.pubblica && github.ref == 'refs/heads/main')
-    needs: build-windows
+    needs: [build-windows, prove]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -8,3 +8,4 @@ desktop/.vendor-cache/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
 pdf-scaricati.txt
+tests/node_modules
