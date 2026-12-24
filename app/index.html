@@ -1741,7 +1741,8 @@ body.dark-mode{--purple:#a78bfa;--teal:#38bdf8;}
       <div class="form-group"><label class="form-label">CRL (mm)</label><input type="number" id="calc-crl" step="0.1" placeholder="es. 45" oninput="calcolaUtilCRL()"></div>
       <div class="form-group"><label class="form-label">Data dell'ecografia</label><input type="date" id="calc-crl-data" oninput="calcolaUtilCRL()" onchange="calcolaUtilCRL()"></div>
       <div id="calc-crl-res" class="calc-result" style="display:none"></div>
-      <div style="font-size:.75rem;color:var(--label4);margin-top:8px">Formula di Robinson (CRL 7-84 mm).</div>
+      <div style="font-size:.75rem;color:var(--label4);margin-top:8px">Valori SIEOG: Tabella 1 del Manuale metodologico SIEOG 2024 (CRL 15-95 mm, 50° centile), da Papageorghiou et al., INTERGROWTH-21st, UOG 2014. Datazione preferibilmente dopo le 10 settimane, idealmente a 11-13+6.</div>
+      <details style="margin-top:8px;font-size:.78rem" ontoggle="if(this.open&&!this.dataset.ok){this.querySelector('div').innerHTML=crlSieogTabellaHtml();this.dataset.ok=1}"><summary style="cursor:pointer;color:var(--primary)">Mostra la tabella SIEOG</summary><div></div></details>
     </div>
     <div class="card">
       <h4 style="font-family:var(--font-serif);font-size:1.1rem;margin-bottom:20px;">⚖️ BMI e aumento di peso consigliato</h4>
@@ -7340,6 +7341,72 @@ const MAC = {
   consigli:["Mantenere igiene intima con detergenti a pH 3.5-4.5.","Evitare biancheria sintetica, preferire cotone.","Ridurre stress, migliorare qualità del sonno.","Attività fisica regolare (150 min/sett a intensità moderata).","Dieta varia ed equilibrata, aumentare apporto di folati verdi.","In gravidanza: evitare cibi crudi (toxoplasmosi), alcol, fumo.","Monitorare PA domiciliare e segnalare valori >140/90 mmHg."]
 };
 
+
+// ═══════════════════════════════════════════════════
+//  UKMEC 2025 – criteri di idoneità alla contraccezione
+// ═══════════════════════════════════════════════════
+// Richiesta di Cristina (16/12/2026): linee guida UKMEC 2025-2026, schema
+// preciso per vedere subito indicazioni e controindicazioni. Fonte: UK Medical
+// Eligibility Criteria for Contraceptive Use, UKMEC 2025, College of Sexual
+// and Reproductive Healthcare (CoSRH, ex FSRH), Tabella 8 «UKMEC summary
+// table» (sostituisce la 3ª edizione 2016, aggiornata 2019); BMJ Sex Reprod
+// Health 2026;52:1-138, doi:10.1136/bmjsrh-2026-UKMEC. Colonne: Cu-IUD,
+// LNG-IUD, impianto, DMPA, POP, CHC. 'I/C' = inizio / prosecuzione;
+// '' = non applicabile alla riga; righe che iniziano con # = sezione.
+const UKMEC_2025=[["#Caratteristiche personali e storia riproduttiva"], ["Gravidanza", "NA", "NA", "NA", "NA", "NA", "NA"], ["Età: dal menarca a <20 anni", "2", "2", "1", "", "1", ""], ["Età: ≥20 anni", "1", "1", "1", "", "1", ""], ["Età (DMPA): menarca-<18 / 18-45 / >45 anni", "", "", "", "2 / 1 / 2", "", ""], ["Età (CHC): menarca-<40 / 40-50 anni", "", "", "", "", "", "1 / 2"], ["Nullipara", "1", "1", "1", "1", "1", "1"], ["Pluripara", "1", "1", "1", "1", "1", "1"], ["Post-partum 0-<3 sett., con altri fattori di rischio TEV", "", "", "1", "3", "1", "4"], ["Post-partum 0-<3 sett., senza altri fattori di rischio", "", "", "1", "2", "1", "3"], ["Post-partum 3-<6 sett., con altri fattori di rischio TEV", "", "", "1", "3", "1", "3"], ["Post-partum 3-<6 sett., senza altri fattori di rischio", "", "", "1", "1", "1", "2"], ["Post-partum ≥6 sett.", "", "", "1", "1", "1", "1"], ["IUD post-partum (anche dopo cesareo, allattamento o no): 0-≤48 ore", "1", "1", "", "", "", ""], ["IUD post-partum: da 48 ore a 4 sett.", "3", "3", "", "", "", ""], ["IUD post-partum: ≥4 sett.", "1", "1", "", "", "", ""], ["Sepsi puerperale", "4", "4", "", "", "", ""], ["Allattamento 0-<6 sett. post-partum", "", "", "1", "2", "1", "4"], ["Allattamento ≥6 sett.-<6 mesi (prevalente)", "", "", "1", "1", "1", "2"], ["Allattamento ≥6 mesi post-partum", "", "", "1", "1", "1", "1"], ["Post-aborto I trimestre", "1", "1", "1", "1", "1", "1"], ["Post-aborto II trimestre", "2", "2", "1", "1", "1", "1"], ["Sepsi post-aborto", "4", "4", "1", "1", "1", "1"], ["Pregressa gravidanza ectopica", "1", "1", "1", "1", "1", "1"], ["Pregressa chirurgia pelvica", "1", "1", "1", "1", "1", "1"], ["Fumo, età <35 anni", "1", "1", "1", "1", "1", "2"], ["Fumo, età ≥35 anni, <15 sigarette/die", "1", "1", "1", "1", "1", "3"], ["Fumo, età ≥35 anni, ≥15 sigarette/die", "1", "1", "1", "1", "1", "4"], ["Età ≥35 anni, smesso di fumare da <1 anno", "1", "1", "1", "1", "1", "3"], ["Età ≥35 anni, smesso di fumare da ≥1 anno", "1", "1", "1", "1", "1", "2"], ["Obesità BMI 30-34,9", "1", "1", "1", "1", "1", "2"], ["Obesità BMI ≥35", "1", "1", "1", "2", "1", "3"], ["Chirurgia bariatrica con BMI <30", "1", "1", "1", "1", "1", "1"], ["Chirurgia bariatrica con BMI 30-34,9", "1", "1", "1", "1", "1", "2"], ["Chirurgia bariatrica con BMI ≥35", "1", "1", "1", "2", "1", "3"], ["Trapianto d'organo complicato (rigetto, insufficienza del graft, vasculopatia)", "I3 C2", "I3 C2", "2", "2", "2", "3"], ["Trapianto d'organo non complicato", "2", "2", "2", "2", "2", "2"], ["#Malattie cardiovascolari"], ["Più fattori di rischio CV (fumo, diabete, ipertensione, obesità, dislipidemia)", "1", "2", "2", "3", "2", "3"], ["Ipertensione controllata", "1", "1", "1", "2", "1", "3"], ["Ipertensione stadio 1 (ambulatorio 140-159/90-99; domicilio 135-149/85-94)", "1", "1", "1", "2", "1", "3"], ["Ipertensione stadio 2-3 (ambulatorio ≥160/≥100; domicilio ≥150/≥95)", "1", "1", "1", "2", "1", "4"], ["Vasculopatia", "1", "2", "2", "3", "2", "4"], ["Ipertensione in gravidanza pregressa", "1", "1", "1", "1", "1", "2"], ["Cardiopatia ischemica attuale o pregressa", "1", "I2 C3", "I2 C3", "3", "I2 C3", "4"], ["Ictus / TIA (incl. trombosi arteriosa, venosa ed emorragia intracerebrale)", "1", "2", "I2 C3", "3", "I2 C3", "4"], ["Dislipidemia nota", "1", "2", "2", "2", "2", "2"], ["TEV pregressa o attuale (in terapia anticoagulante)", "1", "2", "2", "3", "2", "4"], ["Familiarità per TEV (parente di 1° grado)", "1", "1", "1", "2", "1", "3"], ["Chirurgia maggiore", "1", "1", "2", "I3 C2", "2", "4"], ["Immobilità (es. sedia a rotelle, malattie croniche)", "1", "1", "1", "2", "1", "3"], ["Più fattori di rischio TEV (es. tumore, BMI alto, malattie trombotiche o infiammatorie)", "1", "1", "1", "3", "1", "4"], ["Vene varicose", "1", "1", "1", "1", "1", "1"], ["Tromboflebite superficiale", "1", "1", "1", "2", "1", "2"], ["Mutazioni trombogeniche note (FV Leiden, protrombina, deficit proteina S, C, antitrombina)", "1", "2", "2", "3", "2", "4"], ["Valvulopatia / cardiopatia congenita non complicata", "1", "1", "1", "1", "1", "2"], ["Valvulopatia complicata (ipertensione polmonare, endocardite pregressa)", "2", "2", "1", "1", "1", "4"], ["Cardiomiopatia con funzione normale", "1", "1", "1", "1", "1", "2"], ["Cardiomiopatia con funzione ridotta", "2", "2", "2", "2", "2", "4"], ["Fibrillazione atriale", "1", "2", "2", "2", "2", "4"], ["Sindrome del QT lungo", "I3 C1", "I3 C1", "1", "2", "1", "2"], ["#Condizioni neurologiche e psichiche"], ["Cefalea non emicranica", "1", "1", "1", "1", "1", "I1 C2"], ["Emicrania senza aura, a ogni età", "1", "2", "2", "2", "I1 C2", "I2 C3"], ["Emicrania con aura, a ogni età", "1", "2", "2", "2", "2", "4"], ["Emicrania con aura pregressa (≥5 anni fa)", "1", "2", "2", "2", "2", "3"], ["Ipertensione endocranica idiopatica", "1", "1", "1", "1", "1", "2"], ["Epilessia (le interazioni con antiepilettici vanno valutate a parte)", "1", "1", "1", "1", "1", "1"], ["Sclerosi multipla con immobilità prolungata", "1", "1", "1", "2", "1", "3"], ["Sclerosi multipla senza immobilità prolungata", "1", "1", "1", "2", "1", "1"], ["#Mammella e apparato genitale"], ["Sanguinamento irregolare non abbondante", "1", "1", "2", "2", "2", "1"], ["Sanguinamento abbondante o prolungato", "2", "I1 C2", "2", "2", "2", "1"], ["Sanguinamento vaginale inspiegato (sospetto) prima della valutazione", "I4 C2", "I4 C2", "3", "3", "2", "2"], ["Endometriosi", "2", "1", "1", "1", "1", "1"], ["Tumori ovarici benigni (incl. cisti)", "1", "1", "1", "1", "1", "1"], ["Dismenorrea severa", "2", "1", "1", "1", "1", "1"], ["Malattia trofoblastica: hCG non dosabile", "1", "1", "1", "1", "1", "1"], ["Malattia trofoblastica: hCG in calo", "3", "3", "1", "1", "1", "1"], ["Malattia trofoblastica: hCG persistentemente elevato o malattia maligna", "4", "4", "1", "1", "1", "1"], ["Ectropion cervicale", "1", "1", "1", "1", "1", "1"], ["CIN (anche HPV ad alto rischio)", "1", "2", "1", "2", "1", "2"], ["Carcinoma cervicale in attesa di terapia", "I4 C2", "I4 C2", "2", "2", "1", "2"], ["Trachelectomia radicale", "3", "3", "2", "2", "1", "2"], ["Nodulo mammario / sintomi non diagnosticati", "1", "2", "2", "2", "2", "I3 C2"], ["Patologia mammaria benigna", "1", "1", "1", "1", "1", "1"], ["Familiarità per carcinoma mammario", "1", "1", "1", "1", "1", "1"], ["Portatrici di mutazioni ad alto rischio (es. BRCA1/BRCA2)", "1", "2", "2", "2", "2", "3"], ["Carcinoma mammario in trattamento", "1", "4", "4", "4", "4", "4"], ["Carcinoma mammario, trattamento concluso", "1", "3", "3", "3", "3", "3"], ["Carcinoma ovarico (epiteliale)", "1", "1", "1", "2", "1", "2"], ["Carcinoma endometriale", "I4 C2", "I4 C2", "1", "2", "1", "2"], ["Fibromi senza distorsione della cavità", "1", "1", "1", "1", "1", "1"], ["Fibromi con distorsione della cavità", "3", "3", "1", "1", "1", "1"], ["Anomalie anatomiche: cavità uterina distorta", "3", "3", "", "", "", ""], ["Altre anomalie anatomiche", "2", "2", "", "", "", ""], ["MIP pregressa (senza fattori di rischio attuali per IST)", "1", "1", "1", "1", "1", "1"], ["MIP in atto", "I4 C2", "I4 C2", "1", "1", "1", "1"], ["Clamidia, gonorrea o M. genitalium in atto, con segni/sintomi", "I4 C2", "I4 C2", "1", "1", "1", "1"], ["Clamidia, gonorrea o M. genitalium in atto, senza segni/sintomi", "I3 C2", "I3 C2", "1", "1", "1", "1"], ["Altre IST in atto (escluse HIV ed epatiti)", "2", "2", "1", "1", "1", "1"], ["Vaginite in atto (incl. Trichomonas e vaginosi batterica)", "2", "2", "1", "1", "1", "1"], ["#Infezioni"], ["Alto rischio di HIV", "1", "1", "1", "1", "1", "1"], ["HIV, clinicamente bene e in terapia", "2", "2", "1", "1", "1", "1"], ["HIV, clinicamente non bene e non in terapia", "I3 C2", "I3 C2", "1", "1", "1", "1"], ["Tubercolosi non pelvica", "1", "1", "1", "1", "1", "1"], ["Tubercolosi pelvica", "I4 C3", "I4 C3", "1", "1", "1", "1"], ["#Malattie endocrine"], ["Pregresso diabete gestazionale", "1", "1", "1", "1", "1", "1"], ["Diabete senza vasculopatia (insulino- o non insulino-dipendente)", "1", "2", "2", "2", "2", "2"], ["Diabete con nefropatia / retinopatia / neuropatia", "1", "2", "2", "2", "2", "3"], ["Diabete con altra vasculopatia", "1", "2", "2", "2", "2", "3"], ["Tiroide: gozzo, ipertiroidismo, ipotiroidismo", "1", "1", "1", "1", "1", "1"], ["Malattia renale cronica: sindrome nefrosica, emodialisi o dialisi peritoneale", "2", "2", "2", "3", "2*", "4"], ["#Malattie gastrointestinali"], ["Colecistopatia sintomatica trattata con colecistectomia", "1", "2", "2", "2", "2", "2"], ["Colecistopatia sintomatica in terapia medica", "1", "2", "2", "2", "2", "3"], ["Colecistopatia sintomatica in atto", "1", "2", "2", "2", "2", "3"], ["Colecistopatia asintomatica", "1", "2", "2", "2", "2", "2"], ["Colestasi pregressa legata alla gravidanza", "1", "1", "1", "1", "1", "2"], ["Colestasi pregressa legata a COC", "1", "2", "2", "2", "2", "3"], ["Epatite virale acuta o riacutizzata", "1", "1", "1", "1", "1", "I3 C2"], ["Epatite virale: portatrice", "1", "1", "1", "1", "1", "1"], ["Epatite virale cronica", "1", "1", "1", "1", "1", "1"], ["Cirrosi lieve (compensata, senza complicanze)", "1", "1", "1", "1", "1", "1"], ["Cirrosi severa (scompensata)", "1", "3", "3", "3", "3", "4"], ["Iperplasia nodulare focale", "1", "2", "2", "2", "2", "2"], ["Adenoma epatocellulare", "1", "3", "3", "3", "3", "4"], ["Epatocarcinoma", "1", "3", "3", "3", "3", "4"], ["Malattie infiammatorie intestinali (Crohn, rettocolite)", "1", "1", "1", "2", "2", "2"], ["#Anemie e malattie reumatiche"], ["Talassemia", "2", "1", "1", "1", "1", "1"], ["Anemia falciforme", "2", "1", "1", "2", "1", "2"], ["Anemia sideropenica", "2", "1", "1", "1", "1", "1"], ["Artrite reumatoide", "1", "2", "2", "2", "2", "2"], ["LES senza anticorpi antifosfolipidi", "1", "2", "2", "2", "2", "2"], ["LES con anticorpi antifosfolipidi positivi", "1", "2", "2", "3", "2", "4"]];
+const UKMEC_METODI=['IUD al rame','IUD al levonorgestrel','Impianto (etonogestrel)','DMPA (iniettabile)','POP (minipillola)','CHC (pillola, cerotto, anello combinati)'];
+const UKMEC_SIGLE=['Cu-IUD','LNG-IUD','IMP','DMPA','POP','CHC'];
+const UKMEC_COLORI={1:'#34C759',2:'#A8C66C',3:'#FF9500',4:'#FF3B30'};
+function _ukmecMax(v){ const n=String(v||'').match(/[1-4]/g); return n?Math.max(...n.map(Number)):0; }
+function _ukmecCella(v){
+  if(!v) return '<td style="text-align:center;color:var(--label4)">—</td>';
+  const m=_ukmecMax(v), col=UKMEC_COLORI[m];
+  return `<td style="text-align:center;white-space:nowrap;font-weight:700;${col?`background:${col}${m>=3?'40':'26'};`:''}">${_escHtml(String(v).replace(/ \/ /g,'/'))}</td>`;
+}
+function ukmecFiltra(inp){
+  const q=String(inp.value||'').trim().toLowerCase(), t=inp.parentNode.querySelector('table'); if(!t) return;
+  let sez=null, vis=false;
+  t.querySelectorAll('tr[data-r]').forEach(tr=>{
+    if(tr.dataset.r==='s'){ if(sez) sez.style.display=vis?'':'none'; sez=tr; vis=false; return; }
+    const ok=!q || tr.textContent.toLowerCase().includes(q); tr.style.display=ok?'':'none'; if(ok) vis=true;
+  });
+  if(sez) sez.style.display=vis?'':'none';
+}
+function ukmecTabellaHtml(){
+  const righe=UKMEC_2025.map(r=>r[0][0]==='#'
+    ? `<tr data-r="s"><td colspan="7" style="background:var(--surface2);font-weight:700;text-transform:uppercase;font-size:.75rem;letter-spacing:.03em">${_escHtml(r[0].slice(1))}</td></tr>`
+    : `<tr data-r="c"><td>${_escHtml(r[0])}</td>${r.slice(1).map(_ukmecCella).join('')}</tr>`).join('');
+  return `<input type="search" placeholder="Cerca una condizione (es. emicrania, BMI, allattamento)…" oninput="ukmecFiltra(this)" style="width:100%;margin-top:4px">
+    <div style="overflow-x:auto"><table class="guide-table" style="font-size:.76rem"><tr><th>Condizione</th>${UKMEC_SIGLE.map(s=>`<th style="text-align:center">${s}</th>`).join('')}</tr>${righe}</table></div>
+    <div style="font-size:.75rem;color:var(--label4);margin-top:8px">I = inizio, C = prosecuzione del metodo. — = non applicabile alla riga (vedi la riga dedicata). NA = non applicabile. * POP: escluso drospirenone, da non usare con insufficienza renale severa o acuta e con cautela se rischio di iperkaliemia.</div>`;
+}
+function ukmecPerMetodoHtml(){
+  return UKMEC_SIGLE.map((sig,i)=>{
+    let sez='';
+    const voci={4:[],3:[]};
+    UKMEC_2025.forEach(r=>{ if(r[0][0]==='#'){ sez=r[0].slice(1); return; }
+      const v=r[i+1], m=_ukmecMax(v); if(m>=3) voci[m].push(_escHtml(r[0])+(/[IC]/.test(v)?` <span style="color:var(--label4)">(${_escHtml(v)})</span>`:'')); });
+    const lista=(k,tit)=>voci[k].length?`<div style="margin-top:6px"><span style="display:inline-block;padding:1px 8px;border-radius:6px;font-weight:700;background:${UKMEC_COLORI[k]}40">${tit}</span><ul style="margin:4px 0 0 18px;padding:0">${voci[k].map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'';
+    return `<details style="margin:6px 0;border-top:1px solid var(--separator);padding-top:6px"><summary style="cursor:pointer;font-weight:700">${UKMEC_METODI[i]} <span style="font-weight:400;color:var(--label4)">· ${voci[4].length} cat. 4 · ${voci[3].length} cat. 3</span></summary>
+      ${lista(4,'Categoria 4 · NON usare')}${lista(3,'Categoria 3 · rischi > benefici, solo su giudizio esperto')}</details>`;
+  }).join('');
+}
+const UKMEC_LEGENDA=`<table class="guide-table">
+  <tr><th>Cat.</th><th>Significato (UKMEC 2025)</th><th>In pratica</th></tr>
+  <tr><td style="background:${'#34C759'}26;font-weight:700;text-align:center">1</td><td>Nessuna restrizione all'uso del metodo</td><td>Indicato, si può usare</td></tr>
+  <tr><td style="background:${'#A8C66C'}26;font-weight:700;text-align:center">2</td><td>I vantaggi in genere superano i rischi teorici o dimostrati</td><td>Si può usare, con controlli</td></tr>
+  <tr><td style="background:${'#FF9500'}40;font-weight:700;text-align:center">3</td><td>I rischi teorici o dimostrati in genere superano i vantaggi: serve giudizio clinico esperto e/o invio a uno specialista in contraccezione</td><td>Sconsigliato, salvo che altri metodi non siano disponibili o accettabili</td></tr>
+  <tr><td style="background:${'#FF3B30'}40;font-weight:700;text-align:center">4</td><td>Rischio per la salute inaccettabile</td><td>Controindicato</td></tr>
+</table><br>
+<strong>Regole d'uso:</strong><br>
+• Le categorie riguardano la <em>sicurezza</em>, non l'efficacia (interazioni e malassorbimento vanno valutati a parte: linea guida CoSRH sulle interazioni, BNF, scheda tecnica, Stockley).<br>
+• Più condizioni di categoria 2 legate allo stesso rischio possono sommarsi: decide il giudizio clinico.<br>
+• Più condizioni di categoria 3 per lo stesso metodo possono rappresentare un rischio inaccettabile.<br>
+• Più fattori di rischio = più di uno (CV e TEV).<br>
+• Condizioni non elencate non significano automaticamente sicurezza; le categorie valgono solo per l'uso contraccettivo.<br>
+• Sigaretta elettronica: dati insufficienti, preferire alternative alla CHC. Trait falciforme: nessuna categoria, preferire alternative alla CHC.<br><br>
+<span style="font-size:.75rem;color:var(--label4)">Fonte: UK Medical Eligibility Criteria for Contraceptive Use (UKMEC 2025), College of Sexual and Reproductive Healthcare (CoSRH, ex FSRH). BMJ Sex Reprod Health 2026;52:1-138, doi:10.1136/bmjsrh-2026-UKMEC. Sostituisce UKMEC 2016 (agg. 2019).</span>`;
+
 // ═══════════════════════════════════════════════════
 //  LINEE GUIDA DATA
 // ═══════════════════════════════════════════════════
@@ -7602,25 +7669,9 @@ const GUIDE_DATA = {
       • Norlevo (levonorgestrel 1.5mg): entro 72h (meno efficace dopo 48h)<br>
       • IUD Cu: entro 5 giorni (metodo più efficace >99%)
     `},
-    {icon:'🚫', color:'#ff3b30', title:'Controindicazioni Contraccettivi Ormonali Combinati (COC)', cat:'WHO MEC – Categorie 3 e 4', body:`
-      <strong>WHO MEC Categoria 4 (CONTROINDICAZIONE ASSOLUTA):</strong><br>
-      • Trombosi venosa profonda o TEP pregressa<br>
-      • Trombofilia nota (FV Leiden, mutazione protrombina)<br>
-      • Cardiopatia ischemica, ictus cerebrale<br>
-      • Ipertensione arteriosa grave (>160/100 con danno d'organo)<br>
-      • Emicrania con aura<br>
-      • Carcinoma mammario attivo<br>
-      • Lupus eritematoso sistemico con anticorpi antifosfolipidi<br>
-      • Epatite acuta, cirrosi scompensata, carcinoma epatico<br>
-      • Allattamento nelle prime 6 settimane post-partum<br><br>
-      <strong>WHO MEC Categoria 3 (RISCHIO > BENEFICIO – valutare):</strong><br>
-      • Allattamento 6-12 settimane<br>
-      • Fumatrici >15 sig/die con età >35 anni<br>
-      • Ipertensione controllata (140-159/90-99)<br>
-      • Obesità severa (BMI>35) + altri RF trombotici<br>
-      • Emicrania senza aura con età >35 anni<br>
-      • Interazioni farmacologiche (rifampicina, antiepilettici induttori)
-    `}
+    {icon:'🚦', color:'#ff3b30', title:'UKMEC 2025 – Come leggere le categorie', cat:'UKMEC 2025 (CoSRH)', body:UKMEC_LEGENDA},
+    {icon:'⛔', color:'#ff3b30', title:'UKMEC 2025 – Controindicazioni per metodo (cat. 4 e 3)', cat:'UKMEC 2025 (CoSRH) – Tabella 8', body:ukmecPerMetodoHtml()},
+    {icon:'📋', color:'#34C759', title:'UKMEC 2025 – Tabella completa per condizione', cat:'UKMEC 2025 (CoSRH) – Tabella 8', body:ukmecTabellaHtml()}
   ]
 };
 
@@ -10893,16 +10944,38 @@ function calcolaDPP(){
   document.getElementById('res-dpp-box').style.display='block';
 }
 
+// Datazione da CRL con la Tabella 1 del Manuale metodologico SIEOG 2024
+// (epoca gestazionale al 50° centile per CRL 15-95 mm), estratta da
+// Papageorghiou et al., INTERGROWTH-21st, Ultrasound Obstet Gynecol
+// 2014;44:641-648. Richiesta di Cristina (29/11 e 16/12/2026): prima era la
+// formula di Robinson. Valori copiati dalla tabella, CRL arrotondato al mm.
+const CRL_SIEOG_MIN=15, CRL_SIEOG=['8+3','8+3','8+4','8+5','8+6','8+6','9+0','9+1','9+1','9+2','9+3','9+3','9+4','9+5','9+5','9+6','10+0','10+0','10+1','10+2','10+2','10+3','10+3','10+4','10+5','10+5','10+6','10+6','11+0','11+1','11+1','11+2','11+2','11+3','11+4','11+4','11+5','11+5','11+6','11+6','12+0','12+1','12+1','12+2','12+2','12+3','12+3','12+4','12+4','12+5','12+6','12+6','13+0','13+0','13+1','13+1','13+2','13+2','13+3','13+3','13+4','13+4','13+5','13+6','13+6','14+0','14+0','14+1','14+1','14+2','14+2','14+3','14+3','14+4','14+4','14+5','14+5','14+6','14+6','15+0','15+0'];
+function crlSieogEpoca(crl){
+  const mm=Math.round(crl);
+  if(!(mm>=CRL_SIEOG_MIN && mm<CRL_SIEOG_MIN+CRL_SIEOG.length)) return null;
+  const [w,d]=CRL_SIEOG[mm-CRL_SIEOG_MIN].split('+').map(Number);
+  return {mm, testo:w+'+'+d, gg:w*7+d};
+}
 function calcolaUtilCRL(){
-  const crl=parseFloat(document.getElementById('calc-crl')?.value), box=document.getElementById('calc-crl-res'); if(!box) return;
-  if(!(crl>=7&&crl<=84)){ box.style.display='none'; return; }
-  const gg=Math.round(8.052*Math.sqrt(crl*1.037)+23.73);
+  const crl=parseFloat(String(document.getElementById('calc-crl')?.value||'').replace(',','.')), box=document.getElementById('calc-crl-res'); if(!box) return;
+  if(!(crl>0)){ box.style.display='none'; return; }
+  const r=crlSieogEpoca(crl);
+  if(!r){ box.innerHTML=`<div class="res-label">CRL fuori dalla tabella SIEOG (15-95 mm)</div>`; box.style.display='block'; return; }
+  const gg=r.gg;
   const dataEco=document.getElementById('calc-crl-data')?.value||gsOggi();
   const um=new Date(dataEco+'T12:00:00'); um.setDate(um.getDate()-gg);
   const epp=new Date(um); epp.setDate(epp.getDate()+280);
-  box.innerHTML=`<div class="res-val">${Math.floor(gg/7)}+${gg%7}</div><div class="res-label">Settimane alla data dell'ecografia</div>
+  box.innerHTML=`<div class="res-val">${r.testo}</div><div class="res-label">Settimane alla data dell'ecografia (CRL ${r.mm} mm, 50° centile)</div>
     <div style="margin-top:10px;font-size:.88rem">UM ecografica <strong>${um.toLocaleDateString('it-IT')}</strong> · EPP <strong>${epp.toLocaleDateString('it-IT')}</strong></div>`;
   box.style.display='block';
+}
+function crlSieogTabellaHtml(){
+  const righe=[]; const n=CRL_SIEOG.length, meta=Math.ceil(n/2);
+  for(let i=0;i<meta;i++){
+    const a=i, b=i+meta;
+    righe.push(`<tr><td>${CRL_SIEOG_MIN+a}</td><td>${CRL_SIEOG[a]}</td><td>${b<n?CRL_SIEOG_MIN+b:''}</td><td>${b<n?CRL_SIEOG[b]:''}</td></tr>`);
+  }
+  return `<table class="guide-table"><tr><th>CRL (mm)</th><th>EG (sett.)</th><th>CRL (mm)</th><th>EG (sett.)</th></tr>${righe.join('')}</table>`;
 }
 function calcolaUtilBMI(){
   const h=parseFloat(document.getElementById('calc-alt')?.value)/100, w=parseFloat(document.getElementById('calc-peso')?.value), box=document.getElementById('calc-bmi-res'); if(!box) return;
@@ -13850,7 +13923,18 @@ const _CONSENSI_LIB_VERSION = 'minorenne-dinamico-2026-09-16';
 // moduli standard) finché il medico non la modifica: da quel momento vale la
 // sua (flag _mod). Una libreria salvata prima di questa regola conta come
 // modificata solo se è diversa da tutte le librerie standard note.
-function getConsensi(){
+// Il consenso della visita pediatrica compare anche tra i consensi generali
+// (richiesta di Cristina, 16/12/2026), anche se lo studio usa una libreria
+// sua: va dopo la visita ginecologica, finché il medico non lo elimina.
+function _consensiConPediatrica(arr){
+  if(GS_MODELLO!=='gineco' || !Array.isArray(arr) || arr.some(c=>c && c.titolo===CONSENSO_PED.titolo)) return arr;
+  try{ if(localStorage.getItem(_consensiKey()+'_pedNascosto')==='1') return arr; }catch(e){}
+  const i=arr.findIndex(c=>c && /visita ginecologica/i.test(c.titolo||''));
+  arr.splice(i>=0?i+1:0, 0, {...CONSENSO_PED});
+  return arr;
+}
+function getConsensi(){ return _consensiConPediatrica(_getConsensiLibreria()); }
+function _getConsensiLibreria(){
   try{
     const modKey=_consensiKey()+'_mod';
     const s = localStorage.getItem(_consensiKey());
@@ -13897,7 +13981,7 @@ async function _consensiSincronizza(){
 // Torna ai consensi dello studio (pacchetto) o standard, scartando le modifiche del medico.
 function ripristinaConsensiPredefiniti(){
   if(!confirm('Ripristinare la libreria dei consensi predefinita del programma? I moduli che hai modificato o aggiunto verranno sostituiti, anche sul tuo account.')) return;
-  try{ localStorage.removeItem(_consensiKey()); localStorage.setItem(_consensiKey()+'_mod','reset'); }catch(e){}
+  try{ localStorage.removeItem(_consensiKey()); localStorage.removeItem(_consensiKey()+'_pedNascosto'); localStorage.setItem(_consensiKey()+'_mod','reset'); }catch(e){}
   segnalaSezioniPersonalizzate();
   _consensiSincronizza().then(()=>{ if(typeof renderConsensi==='function') renderConsensi(); });
   if(typeof renderConsensi==='function') renderConsensi();
@@ -13991,7 +14075,9 @@ function salvaConsenso(){
 }
 function eliminaConsenso(i){
   if(!confirm('Eliminare questo modulo di consenso?')) return;
-  const arr=getConsensi(); arr.splice(i,1); saveConsensi(arr); renderConsensi();
+  const arr=getConsensi();
+  if(arr[i] && arr[i].titolo===CONSENSO_PED.titolo){ try{ localStorage.setItem(_consensiKey()+'_pedNascosto','1'); }catch(e){} }
+  arr.splice(i,1); saveConsensi(arr); renderConsensi();
 }
 
 // Genera la pagina stampabile/modificabile di un consenso. Se firmaDataUrl è
