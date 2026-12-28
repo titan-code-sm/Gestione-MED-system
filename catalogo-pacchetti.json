@@ -1,5 +1,5 @@
 {
- "generato": "2026-12-28T15:29:56.184Z",
+ "generato": "2026-12-28T22:51:14.390Z",
  "modelli": {
   "gineco": {
    "sezioni": [
@@ -8,7 +8,7 @@
      "nome": "Familiarità patologie croniche",
      "gruppo": "Visita ginecologica",
      "passo": "1 · Anamnesi",
-     "ordine": 223626,
+     "ordine": 225069,
      "tipo": "elenco",
      "predefinito": [
       "Nega",
@@ -25,7 +25,7 @@
      "nome": "Motivo della Visita",
      "gruppo": "Visita ginecologica",
      "passo": "2 · Motivo",
-     "ordine": 224207,
+     "ordine": 225650,
      "tipo": "frasi",
      "predefinito": {
       "Asintomatica": "Asintomatica. Visita di controllo routinario.",
@@ -40,7 +40,7 @@
      "nome": "Esame Obiettivo Generale",
      "gruppo": "Visita ginecologica",
      "passo": "3 · Esame Obiettivo",
-     "ordine": 227115,
+     "ordine": 228558,
      "tipo": "frasi",
      "predefinito": {
       "Addome trattabile": "Addome trattabile, non dolente alla palpazione superficiale e profonda su tutto l'ambito."
@@ -51,7 +51,7 @@
      "nome": "Esame con Speculum",
      "gruppo": "Visita ginecologica",
      "passo": "3 · Esame Obiettivo",
-     "ordine": 227412,
+     "ordine": 228855,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -72,7 +72,7 @@
      "nome": "Prelievi Eseguiti",
      "gruppo": "Visita ginecologica",
      "passo": "3 · Esame Obiettivo",
-     "ordine": 227858,
+     "ordine": 229301,
      "tipo": "frasi",
      "predefinito": {
       "PAP-Test": "Eseguito PAP-Test con invio a citologia.",
@@ -85,7 +85,7 @@
      "nome": "Esame Bimanuale",
      "gruppo": "Visita ginecologica",
      "passo": "3 · Esame Obiettivo",
-     "ordine": 228145,
+     "ordine": 229588,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -101,7 +101,7 @@
      "nome": "Referto Ecografico",
      "gruppo": "Visita ginecologica",
      "passo": "4 · Ecografia",
-     "ordine": 231157,
+     "ordine": 232600,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -130,7 +130,7 @@
      "nome": "Conclusioni",
      "gruppo": "Visita ginecologica",
      "passo": "5 · Conclusioni",
-     "ordine": 235988,
+     "ordine": 237431,
      "tipo": "frasi",
      "predefinito": {
       "Esame normale": "Esame ginecologico nella norma.",
@@ -143,7 +143,7 @@
      "nome": "Esami Richiesti",
      "gruppo": "Visita ginecologica",
      "passo": "5 · Conclusioni",
-     "ordine": 236260,
+     "ordine": 237703,
      "tipo": "frasi",
      "predefinito": {
       "Esami ormonali": "ESAMI ORMONALI: esami ematici: LH, FSH, PRL, ESTRADIOLO, PROGESTERONE, ANDROSTENEDIONE E 17 OH PROGESTERONE + TSH, FT3 E FT4 (in un solo prelievo o il 1° o il 2° prelievo). [Ciclo 25-30 gg = in 5°-7° gg e in 18°-22° gg del ciclo; Ciclo > 35 gg = in 5°-7° gg e in 24°-27° gg del ciclo; Ciclo < 24 gg = in 5°-7° gg e in 14°-17° gg del ciclo; Amenorrea = prelievi distanziati di 8-12 giorni]",
@@ -161,7 +161,7 @@
      "nome": "Terapia",
      "gruppo": "Visita ginecologica",
      "passo": "5 · Conclusioni",
-     "ordine": 236700,
+     "ordine": 238143,
      "tipo": "frasi",
      "predefinito": {
       "Bartolino": "BARTOLINO: Amoxicillina + acido clavulanico 1 gr compresse: 1 compressa ogni 12 ore per 6 giorni; Brufen 600 mg cp: 1 cp ogni 12 ore per 5 giorni (a stomaco pieno e/o con gastroprotettore es. Pantorc); Fermenti lattici; Ginexid schiuma: come detergente intimo; Gentalyn 0,1% crema: 2 applicazioni al giorno OPPURE Ittiolo Ung.10%: 2 applicazioni al giorno; Indossare intimo in cotone bianco. Recarsi c/o PS Ostetrico-Ginecologico (DEA V piano) in caso di peggioramento della sintomatologia clinica.",
@@ -174,7 +174,7 @@
     {
      "passo": "🩺 Visita & Eco",
      "nome": "Referto Anamnestico",
-     "ordine": 249098,
+     "ordine": 250670,
      "id": "opz_ob-referto",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -188,7 +188,7 @@
     {
      "passo": "🩺 Visita & Eco",
      "nome": "Esami · Visite/Consulenze",
-     "ordine": 250288,
+     "ordine": 251860,
      "id": "opz_ob-esami-visite",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -201,7 +201,7 @@
     {
      "passo": "🩺 Visita & Eco",
      "nome": "Esami · Ecografie eseguite",
-     "ordine": 250969,
+     "ordine": 252541,
      "id": "opz_ob-esami-eco",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -215,7 +215,7 @@
     {
      "passo": "🩺 Visita & Eco",
      "nome": "Visita Ostetrica (VO)",
-     "ordine": 251789,
+     "ordine": 253361,
      "id": "opz_ob-vo",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -227,7 +227,7 @@
     {
      "passo": "🩺 Visita & Eco",
      "nome": "Ecografia I Trimestre",
-     "ordine": 255068,
+     "ordine": 256640,
      "id": "opz_ob-eco1",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -241,8 +241,20 @@
     },
     {
      "passo": "🩺 Visita & Eco",
+     "nome": "Note ecografiche I trimestre",
+     "ordine": 259119,
+     "id": "opz_ob-eco1-note",
+     "gruppo": "Visita ostetrica",
+     "tipo": "frasi",
+     "predefinito": {
+      "Datazione": "DATAZIONE: Si spiega alla paziente che l'ecografia in data odierna è finalizzata alla datazione della gravidanza e non allo screening delle cromosomopatie.",
+      "Eco 1 Trim": "ECO 1 TRIM: Si raccomanda esecuzione di ecografia morfologica di screening del II trimestre a 19-21 settimane gestazionali per la valutazione dell'anatomia fetale."
+     }
+    },
+    {
+     "passo": "🩺 Visita & Eco",
      "nome": "Ecografia II-III Trimestre Office",
-     "ordine": 257427,
+     "ordine": 260215,
      "id": "opz_ob-eco23",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -253,7 +265,7 @@
     {
      "passo": "🩺 Visita & Eco",
      "nome": "Ecografia III Trimestre",
-     "ordine": 258325,
+     "ordine": 261113,
      "id": "opz_ob-eco3",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -262,9 +274,20 @@
      }
     },
     {
+     "passo": "🩺 Visita & Eco",
+     "nome": "Note ecografiche III trimestre",
+     "ordine": 262285,
+     "id": "opz_ob-eco3-note",
+     "gruppo": "Visita ostetrica",
+     "tipo": "frasi",
+     "predefinito": {
+      "Eco 3 Trim": "ECO 3 TRIM: Per 'visualizzato' si intende che l'organo o apparato indagato presenta caratteristiche ecografiche regolari per l'età gestazionale. La stima del peso fetale è inficiata da un errore uguale o superiore al +/- 10% e non è raccomandata se non in casi selezionati. Si informa la persona assistita/coppia degli esiti dell'esame ecografico effettuato e dei suoi limiti nella individuazione delle anomalie fetali. Il riconoscimento delle malformazioni non è un obiettivo specifico della ecografia del terzo trimestre nelle gravidanze a basso rischio. – Linee Guida SIEOG."
+     }
+    },
+    {
      "passo": "📝 Note Eco",
      "nome": "Note Ecografiche",
-     "ordine": 267743,
+     "ordine": 271950,
      "id": "opz_ob-note-eco",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -281,7 +304,7 @@
     {
      "passo": "💬 Counselling",
      "nome": "Note Informative / Counselling",
-     "ordine": 271364,
+     "ordine": 275571,
      "id": "opz_ob-counselling-txt",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -297,7 +320,7 @@
     {
      "passo": "🧾 Prescrizioni",
      "nome": "Prescrizioni Esami",
-     "ordine": 274524,
+     "ordine": 278731,
      "id": "opz_ob-prescrizioni-txt",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -313,7 +336,7 @@
     {
      "passo": "✅ Conclusioni",
      "nome": "Conclusioni",
-     "ordine": 276861,
+     "ordine": 281068,
      "id": "opz_ob-diagnosi",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -325,7 +348,7 @@
     {
      "passo": "✅ Conclusioni",
      "nome": "Controlli",
-     "ordine": 277872,
+     "ordine": 282079,
      "id": "opz_ob-prossimo",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -338,7 +361,7 @@
     {
      "passo": "📋 Tipo & Datazione",
      "nome": "Test di Screening I Trimestre",
-     "ordine": 282130,
+     "ordine": 286337,
      "id": "opz_ec-test-screening",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -352,7 +375,7 @@
     {
      "passo": "📋 Tipo & Datazione",
      "nome": "Ecografia Morfologica",
-     "ordine": 283054,
+     "ordine": 287261,
      "id": "opz_ec-eco-morfologica",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -363,7 +386,7 @@
     {
      "passo": "📋 Tipo & Datazione",
      "nome": "Dati Clinici",
-     "ordine": 283627,
+     "ordine": 287834,
      "id": "opz_ec-dati-clinici",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -374,7 +397,7 @@
     {
      "passo": "🖥️ Referti Ecografici",
      "nome": "Ecografia I Trimestre",
-     "ordine": 294343,
+     "ordine": 298550,
      "id": "opz_ec-eco1",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -389,7 +412,7 @@
     {
      "passo": "🖥️ Referti Ecografici",
      "nome": "Ecografia II-III Trimestre Office",
-     "ordine": 296704,
+     "ordine": 300911,
      "id": "opz_ec-eco23",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -400,7 +423,7 @@
     {
      "passo": "🖥️ Referti Ecografici",
      "nome": "Ecografia III Trimestre",
-     "ordine": 297604,
+     "ordine": 301811,
      "id": "opz_ec-eco3",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -411,7 +434,7 @@
     {
      "passo": "📝 Note Ecografiche",
      "nome": "Note Ecografiche",
-     "ordine": 299109,
+     "ordine": 303316,
      "id": "opz_ec-note-eco",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -427,7 +450,7 @@
     {
      "passo": "✅ Referto",
      "nome": "Conclusioni",
-     "ordine": 302018,
+     "ordine": 306225,
      "id": "opz_ec-diagnosi",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -503,7 +526,7 @@
      "nome": "Familiarità",
      "gruppo": "Visita proctologica",
      "passo": "1 · Anamnesi",
-     "ordine": 347880,
+     "ordine": 352087,
      "tipo": "elenco",
      "predefinito": [
       "Nega",
@@ -520,7 +543,7 @@
      "nome": "Motivo della Visita",
      "gruppo": "Visita proctologica",
      "passo": "2 · Motivo e sintomi",
-     "ordine": 348464,
+     "ordine": 352671,
      "tipo": "frasi",
      "predefinito": {
       "Sanguinamento": "Riferisce sanguinamento rosso vivo durante/dopo la defecazione.",
@@ -540,7 +563,7 @@
      "nome": "Esame Obiettivo Generale",
      "gruppo": "Visita proctologica",
      "passo": "4 · Esame Obiettivo",
-     "ordine": 354175,
+     "ordine": 358382,
      "tipo": "frasi",
      "predefinito": {
       "Addome trattabile": "Addome trattabile, non dolente alla palpazione superficiale e profonda. Peristalsi presente."
@@ -551,7 +574,7 @@
      "nome": "Ispezione Perianale",
      "gruppo": "Visita proctologica",
      "passo": "4 · Esame Obiettivo",
-     "ordine": 354468,
+     "ordine": 358675,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -572,7 +595,7 @@
      "nome": "Esplorazione Rettale Digitale",
      "gruppo": "Visita proctologica",
      "passo": "4 · Esame Obiettivo",
-     "ordine": 354941,
+     "ordine": 359148,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -589,7 +612,7 @@
      "nome": "Anoscopia",
      "gruppo": "Visita proctologica",
      "passo": "4 · Esame Obiettivo",
-     "ordine": 355410,
+     "ordine": 359617,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -608,7 +631,7 @@
      "nome": "Rettoscopia / Rettosigmoidoscopia",
      "gruppo": "Visita proctologica",
      "passo": "4 · Esame Obiettivo",
-     "ordine": 356676,
+     "ordine": 360883,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -623,7 +646,7 @@
      "nome": "Ecografia Endoanale",
      "gruppo": "Visita proctologica",
      "passo": "5 · Esami strumentali",
-     "ordine": 357942,
+     "ordine": 362149,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -638,7 +661,7 @@
      "nome": "Conclusioni",
      "gruppo": "Visita proctologica",
      "passo": "6 · Conclusioni",
-     "ordine": 359317,
+     "ordine": 363524,
      "tipo": "frasi",
      "predefinito": {
       "Esame normale": "Esame proctologico nella norma.",
@@ -658,7 +681,7 @@
      "nome": "Esami Richiesti",
      "gruppo": "Visita proctologica",
      "passo": "6 · Conclusioni",
-     "ordine": 359598,
+     "ordine": 363805,
      "tipo": "frasi",
      "predefinito": {
       "Colonscopia": "Colonscopia totale con eventuale biopsia/polipectomia.",
@@ -675,7 +698,7 @@
      "nome": "Terapia e Indicazioni",
      "gruppo": "Visita proctologica",
      "passo": "6 · Conclusioni",
-     "ordine": 359881,
+     "ordine": 364088,
      "tipo": "frasi",
      "predefinito": {
       "Emorroidi": "EMORROIDI: dieta ricca di fibre (25-30 g al giorno) e adeguata idratazione (1,5-2 litri di acqua al giorno); integratore di fibre (es. psillio) 1 dose al giorno; flavonoidi secondo la posologia del prodotto nella fase acuta; crema/pomata lenitiva locale 2 volte al giorno; semicupi in acqua tiepida 2-3 volte al giorno; evitare di trattenersi a lungo in bagno e gli sforzi in defecazione.",
@@ -718,7 +741,7 @@
      "nome": "Motivo della visita",
      "gruppo": "Visita",
      "passo": "1 · Motivo e anamnesi",
-     "ordine": 337425,
+     "ordine": 341632,
      "tipo": "frasi",
      "predefinito": {
       "Prima visita": "Prima visita.",
@@ -731,7 +754,7 @@
      "nome": "Esame obiettivo",
      "gruppo": "Visita",
      "passo": "2 · Esame obiettivo",
-     "ordine": 340155,
+     "ordine": 344362,
      "tipo": "frasi",
      "predefinito": {
       "Obiettività nella norma": "Buone condizioni generali. Obiettività cardiaca, polmonare e addominale nella norma."
@@ -742,7 +765,7 @@
      "nome": "Esami richiesti",
      "gruppo": "Visita",
      "passo": "3 · Esami e accertamenti",
-     "ordine": 340802,
+     "ordine": 345009,
      "tipo": "frasi",
      "predefinito": {
       "Esami di routine": "Emocromo, glicemia, creatinina, elettroliti, transaminasi, profilo lipidico, esame delle urine."
@@ -753,7 +776,7 @@
      "nome": "Diagnosi / conclusioni",
      "gruppo": "Visita",
      "passo": "4 · Conclusioni",
-     "ordine": 341148,
+     "ordine": 345355,
      "tipo": "frasi",
      "predefinito": {
       "Quadro nella norma": "Quadro clinico nella norma."
@@ -764,7 +787,7 @@
      "nome": "Terapia",
      "gruppo": "Visita",
      "passo": "4 · Conclusioni",
-     "ordine": 341447,
+     "ordine": 345654,
      "tipo": "frasi",
      "predefinito": {
       "Nessuna terapia": "Nessuna terapia farmacologica necessaria al momento."
