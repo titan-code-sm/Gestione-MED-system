@@ -1,5 +1,5 @@
 {
- "generato": "2026-11-01T07:59:00.115Z",
+ "generato": "2026-12-28T15:29:56.184Z",
  "modelli": {
   "gineco": {
    "sezioni": [
@@ -8,7 +8,7 @@
      "nome": "Familiarità patologie croniche",
      "gruppo": "Visita ginecologica",
      "passo": "1 · Anamnesi",
-     "ordine": 196935,
+     "ordine": 223626,
      "tipo": "elenco",
      "predefinito": [
       "Nega",
@@ -25,7 +25,7 @@
      "nome": "Motivo della Visita",
      "gruppo": "Visita ginecologica",
      "passo": "2 · Motivo",
-     "ordine": 197516,
+     "ordine": 224207,
      "tipo": "frasi",
      "predefinito": {
       "Asintomatica": "Asintomatica. Visita di controllo routinario.",
@@ -40,7 +40,7 @@
      "nome": "Esame Obiettivo Generale",
      "gruppo": "Visita ginecologica",
      "passo": "3 · Esame Obiettivo",
-     "ordine": 200424,
+     "ordine": 227115,
      "tipo": "frasi",
      "predefinito": {
       "Addome trattabile": "Addome trattabile, non dolente alla palpazione superficiale e profonda su tutto l'ambito."
@@ -51,7 +51,7 @@
      "nome": "Esame con Speculum",
      "gruppo": "Visita ginecologica",
      "passo": "3 · Esame Obiettivo",
-     "ordine": 200721,
+     "ordine": 227412,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -72,7 +72,7 @@
      "nome": "Prelievi Eseguiti",
      "gruppo": "Visita ginecologica",
      "passo": "3 · Esame Obiettivo",
-     "ordine": 201167,
+     "ordine": 227858,
      "tipo": "frasi",
      "predefinito": {
       "PAP-Test": "Eseguito PAP-Test con invio a citologia.",
@@ -85,7 +85,7 @@
      "nome": "Esame Bimanuale",
      "gruppo": "Visita ginecologica",
      "passo": "3 · Esame Obiettivo",
-     "ordine": 201454,
+     "ordine": 228145,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -101,7 +101,7 @@
      "nome": "Referto Ecografico",
      "gruppo": "Visita ginecologica",
      "passo": "4 · Ecografia",
-     "ordine": 203555,
+     "ordine": 231157,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -130,7 +130,7 @@
      "nome": "Conclusioni",
      "gruppo": "Visita ginecologica",
      "passo": "5 · Conclusioni",
-     "ordine": 208386,
+     "ordine": 235988,
      "tipo": "frasi",
      "predefinito": {
       "Esame normale": "Esame ginecologico nella norma.",
@@ -143,7 +143,7 @@
      "nome": "Esami Richiesti",
      "gruppo": "Visita ginecologica",
      "passo": "5 · Conclusioni",
-     "ordine": 208658,
+     "ordine": 236260,
      "tipo": "frasi",
      "predefinito": {
       "Esami ormonali": "ESAMI ORMONALI: esami ematici: LH, FSH, PRL, ESTRADIOLO, PROGESTERONE, ANDROSTENEDIONE E 17 OH PROGESTERONE + TSH, FT3 E FT4 (in un solo prelievo o il 1° o il 2° prelievo). [Ciclo 25-30 gg = in 5°-7° gg e in 18°-22° gg del ciclo; Ciclo > 35 gg = in 5°-7° gg e in 24°-27° gg del ciclo; Ciclo < 24 gg = in 5°-7° gg e in 14°-17° gg del ciclo; Amenorrea = prelievi distanziati di 8-12 giorni]",
@@ -161,7 +161,7 @@
      "nome": "Terapia",
      "gruppo": "Visita ginecologica",
      "passo": "5 · Conclusioni",
-     "ordine": 209099,
+     "ordine": 236700,
      "tipo": "frasi",
      "predefinito": {
       "Bartolino": "BARTOLINO: Amoxicillina + acido clavulanico 1 gr compresse: 1 compressa ogni 12 ore per 6 giorni; Brufen 600 mg cp: 1 cp ogni 12 ore per 5 giorni (a stomaco pieno e/o con gastroprotettore es. Pantorc); Fermenti lattici; Ginexid schiuma: come detergente intimo; Gentalyn 0,1% crema: 2 applicazioni al giorno OPPURE Ittiolo Ung.10%: 2 applicazioni al giorno; Indossare intimo in cotone bianco. Recarsi c/o PS Ostetrico-Ginecologico (DEA V piano) in caso di peggioramento della sintomatologia clinica.",
@@ -174,7 +174,7 @@
     {
      "passo": "🩺 Visita & Eco",
      "nome": "Referto Anamnestico",
-     "ordine": 218583,
+     "ordine": 249098,
      "id": "opz_ob-referto",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -188,7 +188,7 @@
     {
      "passo": "🩺 Visita & Eco",
      "nome": "Esami · Visite/Consulenze",
-     "ordine": 219526,
+     "ordine": 250288,
      "id": "opz_ob-esami-visite",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -201,7 +201,7 @@
     {
      "passo": "🩺 Visita & Eco",
      "nome": "Esami · Ecografie eseguite",
-     "ordine": 220207,
+     "ordine": 250969,
      "id": "opz_ob-esami-eco",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -215,7 +215,7 @@
     {
      "passo": "🩺 Visita & Eco",
      "nome": "Visita Ostetrica (VO)",
-     "ordine": 221027,
+     "ordine": 251789,
      "id": "opz_ob-vo",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -227,7 +227,7 @@
     {
      "passo": "🩺 Visita & Eco",
      "nome": "Ecografia I Trimestre",
-     "ordine": 224306,
+     "ordine": 255068,
      "id": "opz_ob-eco1",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -242,7 +242,7 @@
     {
      "passo": "🩺 Visita & Eco",
      "nome": "Ecografia II-III Trimestre Office",
-     "ordine": 226665,
+     "ordine": 257427,
      "id": "opz_ob-eco23",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -253,7 +253,7 @@
     {
      "passo": "🩺 Visita & Eco",
      "nome": "Ecografia III Trimestre",
-     "ordine": 227563,
+     "ordine": 258325,
      "id": "opz_ob-eco3",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -264,7 +264,7 @@
     {
      "passo": "📝 Note Eco",
      "nome": "Note Ecografiche",
-     "ordine": 235051,
+     "ordine": 267743,
      "id": "opz_ob-note-eco",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -281,7 +281,7 @@
     {
      "passo": "💬 Counselling",
      "nome": "Note Informative / Counselling",
-     "ordine": 238672,
+     "ordine": 271364,
      "id": "opz_ob-counselling-txt",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -297,7 +297,7 @@
     {
      "passo": "🧾 Prescrizioni",
      "nome": "Prescrizioni Esami",
-     "ordine": 241738,
+     "ordine": 274524,
      "id": "opz_ob-prescrizioni-txt",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -313,7 +313,7 @@
     {
      "passo": "✅ Conclusioni",
      "nome": "Conclusioni",
-     "ordine": 244076,
+     "ordine": 276861,
      "id": "opz_ob-diagnosi",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -325,7 +325,7 @@
     {
      "passo": "✅ Conclusioni",
      "nome": "Controlli",
-     "ordine": 245087,
+     "ordine": 277872,
      "id": "opz_ob-prossimo",
      "gruppo": "Visita ostetrica",
      "tipo": "frasi",
@@ -338,7 +338,7 @@
     {
      "passo": "📋 Tipo & Datazione",
      "nome": "Test di Screening I Trimestre",
-     "ordine": 249345,
+     "ordine": 282130,
      "id": "opz_ec-test-screening",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -352,7 +352,7 @@
     {
      "passo": "📋 Tipo & Datazione",
      "nome": "Ecografia Morfologica",
-     "ordine": 250269,
+     "ordine": 283054,
      "id": "opz_ec-eco-morfologica",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -363,7 +363,7 @@
     {
      "passo": "📋 Tipo & Datazione",
      "nome": "Dati Clinici",
-     "ordine": 250842,
+     "ordine": 283627,
      "id": "opz_ec-dati-clinici",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -374,7 +374,7 @@
     {
      "passo": "🖥️ Referti Ecografici",
      "nome": "Ecografia I Trimestre",
-     "ordine": 256013,
+     "ordine": 294343,
      "id": "opz_ec-eco1",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -389,7 +389,7 @@
     {
      "passo": "🖥️ Referti Ecografici",
      "nome": "Ecografia II-III Trimestre Office",
-     "ordine": 258374,
+     "ordine": 296704,
      "id": "opz_ec-eco23",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -400,7 +400,7 @@
     {
      "passo": "🖥️ Referti Ecografici",
      "nome": "Ecografia III Trimestre",
-     "ordine": 259274,
+     "ordine": 297604,
      "id": "opz_ec-eco3",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -411,7 +411,7 @@
     {
      "passo": "📝 Note Ecografiche",
      "nome": "Note Ecografiche",
-     "ordine": 264135,
+     "ordine": 299109,
      "id": "opz_ec-note-eco",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -425,9 +425,9 @@
      }
     },
     {
-     "passo": "2 · Referto",
+     "passo": "✅ Referto",
      "nome": "Conclusioni",
-     "ordine": 267044,
+     "ordine": 302018,
      "id": "opz_ec-diagnosi",
      "gruppo": "Ecografia ostetrica",
      "tipo": "frasi",
@@ -442,7 +442,7 @@
    "consensi": [
     {
      "titolo": "Visita ginecologica generale",
-     "testo": "Io sottoscritta {{NOME}} dichiaro di essere stata adeguatamente informata dal proprio Ginecologo sulle finalità, le modalità di esecuzione e gli eventuali fastidi della visita ginecologica (anamnesi, esame obiettivo generale, esame con speculum, esplorazione bimanuale, eventuali prelievi citologici/microbiologici). Ho avuto la possibilità di porre domande e ho ricevuto risposte esaurienti. Acconsento liberamente all'esecuzione della visita nelle modalità proposte."
+     "testo": "Io sottoscritta {{NOME}} dichiaro di essere stata informata dal medico, in modo chiaro e comprensibile, su quanto segue.\n\nCOSA COMPRENDE LA VISITA\nLa visita ginecologica comprende: il colloquio e la raccolta della storia clinica (anamnesi); l'esame obiettivo generale e, se utile, dell'addome e del seno; l'ispezione dei genitali esterni; l'esame con lo speculum, uno strumento che si introduce in vagina per osservare le pareti vaginali e il collo dell'utero; l'esplorazione vaginale bimanuale, per valutare utero e ovaie; quando indicati, prelievi (Pap test, HPV test, tamponi vaginali o cervicali) e l'ecografia pelvica per via transvaginale (sonda introdotta in vagina, protetta da una copertura monouso) o transaddominale. Se non ho mai avuto rapporti sessuali, o se lo chiedo, lo speculum e l'esplorazione vaginale non vengono eseguiti o vengono sostituiti da metodiche alternative (esplorazione rettale, ecografia transaddominale o transrettale), con i limiti che ne derivano.\n\nBENEFICI, FASTIDI E RISCHI\nLa visita serve a valutare lo stato di salute dell'apparato genitale, a fare prevenzione e diagnosi e a impostare eventuali cure. È un esame di routine, non doloroso, che può dare un fastidio di breve durata. Raramente possono comparire un modesto sanguinamento (soprattutto dopo un prelievo dal collo dell'utero), un lieve malessere o un calo di pressione. Non ci sono altri rischi significativi. Nessun esame ha un'accuratezza del 100%: alcune condizioni possono non essere riconoscibili al momento della visita e possono essere necessari ulteriori accertamenti.\n\nALTERNATIVE E LIBERTÀ DI SCELTA\nMi è stato spiegato che posso rifiutare la visita o una sua parte (ad esempio lo speculum, l'esplorazione o l'ecografia transvaginale) e che in quel caso la valutazione sarà meno completa. Posso chiedere la presenza di una persona di mia fiducia o di personale dello studio e posso chiedere di interrompere la visita in qualunque momento. Il consenso può essere revocato in ogni momento, senza che questo pregiudichi l'assistenza.\n\nDICHIARAZIONE\nHo fornito informazioni veritiere e complete sulla mia salute, sui farmaci che assumo, sulle allergie (anche al lattice) e sull'eventuale gravidanza in corso. Ho letto e compreso queste informazioni, ho potuto fare domande e ho ricevuto risposte chiare ed esaurienti. Ai sensi della Legge 22 dicembre 2017 n. 219 acconsento liberamente e consapevolmente all'esecuzione della visita ginecologica e degli accertamenti sopra descritti che il medico riterrà necessari."
     },
     {
      "titolo": "Ecografia ginecologica",
@@ -466,7 +466,7 @@
     },
     {
      "titolo": "Trattamento dei dati personali (privacy)",
-     "testo": "Io sottoscritta {{NOME}} dichiaro di aver ricevuto l'informativa sul trattamento dei dati personali e sanitari ai sensi della normativa vigente in materia di protezione dei dati personali. I dati raccolti sono utilizzati esclusivamente per finalità di cura, nel rispetto del segreto professionale, e non saranno comunicati a terzi se non per obblighi di legge o con il consenso esplicito dell'interessata. Ho diritto di accedere, rettificare e cancellare i propri dati e di oppormi al trattamento, rivolgendomi allo studio. Presto il consenso al trattamento dei dati per le finalità sopra descritte."
+     "testo": "INFORMATIVA SUL TRATTAMENTO DEI DATI PERSONALI (artt. 13 e 14 del Regolamento UE 2016/679 «GDPR» e D.Lgs. 196/2003 come modificato dal D.Lgs. 101/2018)\n\nTitolare del trattamento: il medico che rilascia questo modulo, i cui dati e recapiti sono riportati nell'intestazione.\n\nDATI TRATTATI E FINALITÀ\nIl medico tratta i dati anagrafici e di contatto e i dati relativi alla salute (art. 9 GDPR), compresi i dati sulla vita sessuale e riproduttiva, raccolti durante le visite o forniti dalla paziente, esclusivamente per finalità di diagnosi, cura, prevenzione e assistenza sanitaria, per la gestione degli appuntamenti e per gli adempimenti amministrativi, contabili e fiscali (es. fatturazione, trasmissione al Sistema Tessera Sanitaria, salvo opposizione).\n\nBASE GIURIDICA\nIl trattamento per finalità di cura si basa sull'art. 9, par. 2, lett. h) e par. 3 del GDPR ed è effettuato da un professionista soggetto al segreto professionale: per questa finalità non è richiesto il consenso, ma il conferimento dei dati è necessario per ricevere la prestazione. Gli adempimenti fiscali si basano su obblighi di legge (art. 6, par. 1, lett. c). Le finalità ulteriori indicate sotto si basano solo sul consenso, facoltativo e revocabile.\n\nMODALITÀ E CONSERVAZIONE\nI dati sono trattati con strumenti cartacei ed elettronici, con misure di sicurezza adeguate (accesso protetto, cifratura, copie di sicurezza). La documentazione clinica è conservata per il tempo necessario alla cura e per i tempi previsti dalla legge e dalla tutela legale del medico (di norma almeno 10 anni); i documenti fiscali per i tempi di legge.\n\nDESTINATARI\nI dati non vengono diffusi. Possono essere comunicati, solo per le finalità sopra indicate: a laboratori e strutture sanitarie a cui la paziente viene inviata, ad altri medici coinvolti nella cura, al commercialista e ai fornitori dei servizi informatici dello studio, nominati responsabili del trattamento (art. 28 GDPR), alle autorità nei casi previsti dalla legge. I dati non sono trasferiti fuori dall'Unione Europea se non con le garanzie previste dal GDPR.\n\nDIRITTI DELLA PAZIENTE\nLa paziente può in ogni momento chiedere l'accesso ai propri dati e copia della documentazione, la rettifica, la cancellazione nei limiti degli obblighi di conservazione, la limitazione, la portabilità, opporsi al trattamento e revocare i consensi facoltativi senza pregiudicare la liceità del trattamento precedente (artt. 15-22 GDPR), rivolgendosi al titolare ai recapiti indicati. Ha inoltre diritto di proporre reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).\n\nDICHIARAZIONE E CONSENSI FACOLTATIVI\nIo sottoscritta {{NOME}} dichiaro di aver ricevuto e compreso questa informativa.\nPer le seguenti finalità, facoltative, dichiaro di:\n[ ] acconsentire  [ ] non acconsentire  all'invio di referti, documenti e comunicazioni sanitarie al mio indirizzo email o telefono;\n[ ] acconsentire  [ ] non acconsentire  all'invio di promemoria degli appuntamenti tramite SMS, WhatsApp o email;\n[ ] acconsentire  [ ] non acconsentire  a che il medico fornisca informazioni sul mio stato di salute alla seguente persona: ______________________\n[ ] acconsentire  [ ] non acconsentire  all'uso dei miei dati, in forma anonima, per finalità di studio e ricerca scientifica.\nSo che posso modificare o revocare questi consensi in qualsiasi momento."
     }
    ],
    "schemi": [
@@ -503,7 +503,7 @@
      "nome": "Familiarità",
      "gruppo": "Visita proctologica",
      "passo": "1 · Anamnesi",
-     "ordine": 279880,
+     "ordine": 347880,
      "tipo": "elenco",
      "predefinito": [
       "Nega",
@@ -520,7 +520,7 @@
      "nome": "Motivo della Visita",
      "gruppo": "Visita proctologica",
      "passo": "2 · Motivo e sintomi",
-     "ordine": 280464,
+     "ordine": 348464,
      "tipo": "frasi",
      "predefinito": {
       "Sanguinamento": "Riferisce sanguinamento rosso vivo durante/dopo la defecazione.",
@@ -540,7 +540,7 @@
      "nome": "Esame Obiettivo Generale",
      "gruppo": "Visita proctologica",
      "passo": "4 · Esame Obiettivo",
-     "ordine": 286175,
+     "ordine": 354175,
      "tipo": "frasi",
      "predefinito": {
       "Addome trattabile": "Addome trattabile, non dolente alla palpazione superficiale e profonda. Peristalsi presente."
@@ -551,7 +551,7 @@
      "nome": "Ispezione Perianale",
      "gruppo": "Visita proctologica",
      "passo": "4 · Esame Obiettivo",
-     "ordine": 286468,
+     "ordine": 354468,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -572,7 +572,7 @@
      "nome": "Esplorazione Rettale Digitale",
      "gruppo": "Visita proctologica",
      "passo": "4 · Esame Obiettivo",
-     "ordine": 286941,
+     "ordine": 354941,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -589,7 +589,7 @@
      "nome": "Anoscopia",
      "gruppo": "Visita proctologica",
      "passo": "4 · Esame Obiettivo",
-     "ordine": 287410,
+     "ordine": 355410,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -608,7 +608,7 @@
      "nome": "Rettoscopia / Rettosigmoidoscopia",
      "gruppo": "Visita proctologica",
      "passo": "4 · Esame Obiettivo",
-     "ordine": 288676,
+     "ordine": 356676,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -623,7 +623,7 @@
      "nome": "Ecografia Endoanale",
      "gruppo": "Visita proctologica",
      "passo": "5 · Esami strumentali",
-     "ordine": 289942,
+     "ordine": 357942,
      "tipo": "modelli",
      "predefinito": {
       "": "",
@@ -638,7 +638,7 @@
      "nome": "Conclusioni",
      "gruppo": "Visita proctologica",
      "passo": "6 · Conclusioni",
-     "ordine": 291317,
+     "ordine": 359317,
      "tipo": "frasi",
      "predefinito": {
       "Esame normale": "Esame proctologico nella norma.",
@@ -658,7 +658,7 @@
      "nome": "Esami Richiesti",
      "gruppo": "Visita proctologica",
      "passo": "6 · Conclusioni",
-     "ordine": 291598,
+     "ordine": 359598,
      "tipo": "frasi",
      "predefinito": {
       "Colonscopia": "Colonscopia totale con eventuale biopsia/polipectomia.",
@@ -675,7 +675,7 @@
      "nome": "Terapia e Indicazioni",
      "gruppo": "Visita proctologica",
      "passo": "6 · Conclusioni",
-     "ordine": 291881,
+     "ordine": 359881,
      "tipo": "frasi",
      "predefinito": {
       "Emorroidi": "EMORROIDI: dieta ricca di fibre (25-30 g al giorno) e adeguata idratazione (1,5-2 litri di acqua al giorno); integratore di fibre (es. psillio) 1 dose al giorno; flavonoidi secondo la posologia del prodotto nella fase acuta; crema/pomata lenitiva locale 2 volte al giorno; semicupi in acqua tiepida 2-3 volte al giorno; evitare di trattenersi a lungo in bagno e gli sforzi in defecazione.",
@@ -718,7 +718,7 @@
      "nome": "Motivo della visita",
      "gruppo": "Visita",
      "passo": "1 · Motivo e anamnesi",
-     "ordine": 269425,
+     "ordine": 337425,
      "tipo": "frasi",
      "predefinito": {
       "Prima visita": "Prima visita.",
@@ -731,7 +731,7 @@
      "nome": "Esame obiettivo",
      "gruppo": "Visita",
      "passo": "2 · Esame obiettivo",
-     "ordine": 272155,
+     "ordine": 340155,
      "tipo": "frasi",
      "predefinito": {
       "Obiettività nella norma": "Buone condizioni generali. Obiettività cardiaca, polmonare e addominale nella norma."
@@ -742,7 +742,7 @@
      "nome": "Esami richiesti",
      "gruppo": "Visita",
      "passo": "3 · Esami e accertamenti",
-     "ordine": 272802,
+     "ordine": 340802,
      "tipo": "frasi",
      "predefinito": {
       "Esami di routine": "Emocromo, glicemia, creatinina, elettroliti, transaminasi, profilo lipidico, esame delle urine."
@@ -753,7 +753,7 @@
      "nome": "Diagnosi / conclusioni",
      "gruppo": "Visita",
      "passo": "4 · Conclusioni",
-     "ordine": 273148,
+     "ordine": 341148,
      "tipo": "frasi",
      "predefinito": {
       "Quadro nella norma": "Quadro clinico nella norma."
@@ -764,7 +764,7 @@
      "nome": "Terapia",
      "gruppo": "Visita",
      "passo": "4 · Conclusioni",
-     "ordine": 273447,
+     "ordine": 341447,
      "tipo": "frasi",
      "predefinito": {
       "Nessuna terapia": "Nessuna terapia farmacologica necessaria al momento."
