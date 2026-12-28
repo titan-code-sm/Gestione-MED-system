@@ -28,8 +28,9 @@ await mkdir(APP, { recursive: true });
 for (const f of ['logo.png', 'logo-medsystem.png', 'demo-pazienti.json', 'demo-base.json', 'demo-proct.json']) {
   if (existsSync(path.join(ROOT, f))) await cp(path.join(ROOT, f), path.join(APP, f));
 }
-if (existsSync(path.join(ROOT, 'consensi-pdf'))) {
-  await cp(path.join(ROOT, 'consensi-pdf'), path.join(APP, 'consensi-pdf'), { recursive: true });
+// PDF inclusi nell'app: consensi SIEOG e (1.9.10) documenti per lo score TEV
+for (const d of ['consensi-pdf', 'documenti-tev']) {
+  if (existsSync(path.join(ROOT, d))) await cp(path.join(ROOT, d), path.join(APP, d), { recursive: true });
 }
 await cp(path.join(DESK, 'bridge', 'desktop-bridge.js'), path.join(APP, 'desktop-bridge.js'));
 
