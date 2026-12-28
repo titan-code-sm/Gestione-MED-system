@@ -67,6 +67,23 @@ const PROVE = [
     codice: `const p=DB.pazienti[0]; openPaziente(p.id); startEditor('gyno'); await new Promise(r=>setTimeout(r,600)); document.getElementById('gd-peso').value='640'; const x=controllaPlausibilitaVisita(); closeModal('editor-overlay'); return x.length>0 ? 'segnalato' : 'non segnalato';`,
     atteso: 'segnalato' },
 
+  // Mail della dottoressa del 28/12/2026 (app 1.9.9)
+  { nome: '1.9.9 · Allerta IOM a schermo: normopeso, +14 kg a 24+0 settimane', fonte: 'IOM 2009: BMI 18,5-24,9 → 11,5-16 kg a termine; a 24 sett. ≈ 2-8,6 kg',
+    codice: `const p=DB.pazienti[0]; openPaziente(p.id); startEditor('ob'); await new Promise(r=>setTimeout(r,600)); const s=(i,v)=>document.getElementById(i).value=v; s('ob-altezza','165'); s('ob-peso-pregrav','60'); s('ob-settimane','24+0'); s('ob-peso','74'); calcIncrementoPonderale(); const t=document.getElementById('ob-incremento-avviso').textContent; closeModal('editor-overlay'); return t.startsWith('⚠️ ALLERTA')?'allerta':'nessuna: '+t;`,
+    atteso: 'allerta' },
+  { nome: '1.9.9 · Parametri visita: UM ecografica reinserita → settimane alla data della visita', fonte: 'UM 70 giorni prima = 10+0',
+    codice: `const p=DB.pazienti[0]; openPaziente(p.id); startEditor('ob'); await new Promise(r=>setTimeout(r,600)); const d=new Date(); d.setDate(d.getDate()-70); const iso=d.toISOString().slice(0,10); document.getElementById('ob-pv-um-tipo').value='um-eco'; document.getElementById('ob-pv-um').value=iso; obDatazioneRapida(); const r=document.getElementById('ob-settimane').value+' '+(document.getElementById('ob-um-eco').value===iso); closeModal('editor-overlay'); return r;`,
+    atteso: '10+0 true' },
+  { nome: '1.9.9 · I 5 consensi della dottoressa sono nell\'elenco dei consensi', fonte: 'mail del 28/12/2026',
+    codice: `const t=getConsensi().map(c=>c.titolo); return ['Visita ginecologica generale',CONSENSO_PED.titolo,'Inserimento IUD (dispositivo intrauterino)','Rimozione IUD (dispositivo intrauterino)','Trattamento dei dati personali (privacy)'].every(x=>t.filter(y=>y===x).length===1);`,
+    atteso: 'true' },
+  { nome: '1.9.9 · Un modulo con il testo della versione precedente viene aggiornato', fonte: 'impronta del testo 1.9.8',
+    codice: `const vecchio="Io sottoscritta {{NOME}} dichiaro di essere stata adeguatamente informata dal proprio Ginecologo sulle finalità, le modalità di esecuzione e gli eventuali fastidi della visita ginecologica (anamnesi, esame obiettivo generale, esame con speculum, esplorazione bimanuale, eventuali prelievi citologici/microbiologici). Ho avuto la possibilità di porre domande e ho ricevuto risposte esaurienti. Acconsento liberamente all'esecuzione della visita nelle modalità proposte."; const a=_consensiConModuliStudio([{titolo:'Visita ginecologica generale',testo:vecchio},{titolo:'Altro',testo:'mio'}]); return a[0].testo.includes('Legge 22 dicembre 2017 n. 219')+' '+a.length;`,
+    atteso: 'true 6' },
+  { nome: '1.9.9 · Referto ostetrico: titolo «Visita ostetrica ed ecografia» al centro', fonte: 'mail del 28/12/2026',
+    codice: `const s=getRefertoSezioni({tipo:'ob',obData:{settimane:'35+6'}}).find(x=>x.titoloCentrato); return s.title+' / '+s.rows[0][0];`,
+    atteso: 'Visita ostetrica ed ecografia / Settimane' },
+
   // Funzioni sensibili (non calcoli): sicurezza dei dati e dell'archivio.
   { nome: 'Backup cifrato: si riapre con la password giusta (600.000 iterazioni)', fonte: 'valutazione critica M5',
     codice: `const {key,saltB64}=await gsDeriveKey('password-di-prova-1'); const c=await gsEncryptJSON({a:1},key,saltB64); const d=await gsDecryptJSON(c,'password-di-prova-1'); return c.it+' '+d.a;`,

@@ -55,8 +55,12 @@ class MainActivity : TauriActivity() {
 
 fun impostaCompilazioneAutomatica(webView: WebView, attiva: Boolean) {
   if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-    webView.importantForAutofill = if (attiva) android.view.View.IMPORTANT_FOR_AUTOFILL_AUTO
+    val modo = if (attiva) android.view.View.IMPORTANT_FOR_AUTOFILL_AUTO
       else android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+    webView.importantForAutofill = modo
+    // 1.9.9: anche il contenitore della finestra, altrimenti su alcuni tablet il
+    // «Gestore password di Google» compariva ancora sul campo Email della paziente.
+    (webView.context as? android.app.Activity)?.window?.decorView?.importantForAutofill = modo
     if (!attiva) {
       try {
         webView.context.getSystemService(android.view.autofill.AutofillManager::class.java)?.cancel()
